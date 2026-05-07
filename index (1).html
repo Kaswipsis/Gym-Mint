@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="theme-color" content="#1a2e0d"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="MINT Gym"/>
+<title>MINT Gym — Complete Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --g1:#1a2e0d;--g2:#2D4A1E;--g3:#3d6128;--g4:#4e7a32;--g5:#8fc96a;--g6:#c5e8a8;
+  --gold:#C9A227;--gold2:#f0c93a;--goldbg:#fff8e6;
+  /* Public (check-in) theme */
+  --pub-bg:#f4f6f0;--pub-card:#fff;--pub-text:#1a1a1a;--pub-mid:#555;
+  --pub-bdr:rgba(45,74,30,0.15);
+  /* Admin (dark) theme */
+  --bg:#0f1a09;--surface:#162110;--card:#1e2f12;--card2:#243616;
+  --border:rgba(143,201,106,0.12);--border2:rgba(143,201,106,0.22);
+  --text:#e8f5e0;--text2:#9ab88a;--text3:#5a7a4a;
+  --sok:#8fc96a;--sbg:rgba(143,201,106,0.12);
+  --wok:#C9A227;--wbg:rgba(201,162,39,0.12);
+  --dok:#e57373;--dbg:rgba(229,115,115,0.12);
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+}
+
+html,body{height:100%;font-family:'DM Sans',sans-serif;color:var(--pub-text)}
+body{background:var(--pub-bg)}
+body.admin-mode{background:var(--bg);color:var(--text)}
+
+/* ── NOISE ── */
+body.admin-mode::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+
+.app{position:relative;z-index:1;max-width:900px;margin:0 auto;min-height:100vh}
+body.admin-mode .app{max-width:100%}
+
+/* ═══════════════ PUBLIC STYLES ═══════════════ */
+.pub-nav{background:var(--g1);display:flex;align-items:center;height:52px;padding:0 16px;gap:12px}
+.pub-logo{width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pub-logo span{font-family:'Bebas Neue',sans-serif;font-size:12px;color:var(--g1);letter-spacing:1px}
+.pub-nav-title{font-family:'Bebas Neue',sans-serif;font-size:18px;color:#fff;letter-spacing:2px;flex:1}
+.pub-tabs{display:flex;gap:0;border-bottom:1px solid var(--pub-bdr);background:var(--pub-card);position:sticky;top:0;z-index:50;overflow-x:auto}
+.pub-tabs::-webkit-scrollbar{display:none}
+.ptab{flex-shrink:0;padding:12px 16px;font-size:11px;font-weight:600;cursor:pointer;color:var(--pub-mid);text-transform:uppercase;letter-spacing:.8px;border-bottom:2.5px solid transparent;transition:all .15s;white-space:nowrap}
+.ptab.active{color:var(--g2);border-bottom-color:var(--g2)}
+
+.pub-panel{display:none}.pub-panel.active{display:block;animation:fi .2s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* public form elements */
+.plbl{display:block;font-size:11px;font-weight:600;color:var(--pub-mid);text-transform:uppercase;letter-spacing:.9px;margin-bottom:5px}
+.pinp{width:100%;padding:12px 14px;border:1.5px solid var(--pub-bdr);border-radius:10px;font-size:15px;font-family:'DM Sans',sans-serif;color:var(--pub-text);background:#fff;outline:none;margin-bottom:13px;transition:border .15s;-webkit-appearance:none}
+.pinp:focus{border-color:var(--g2)}
+.psel{width:100%;padding:12px 14px;border:1.5px solid var(--pub-bdr);border-radius:10px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--pub-mid);background:#fff;outline:none;margin-bottom:13px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;cursor:pointer}
+.pbtn{width:100%;padding:14px;background:var(--g2);color:#fff;border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:2.5px;cursor:pointer;transition:background .15s}
+.pbtn:active{background:var(--g3)}
+.pbtn-sm{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px solid var(--pub-bdr);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:var(--pub-text);font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.pbtn-sm.green{background:var(--g2);color:#fff;border-color:var(--g2)}
+
+/* check-in result */
+.rc{border-radius:12px;padding:18px;margin-top:16px;display:none}
+.rc.s{background:#e4eedd;border:1.5px solid #a8d08a}
+.rc.w{background:#fff8e1;border:1.5px solid #f4c842}
+.rc.d{background:#fdecea;border:1.5px solid #f4a0a0}
+
+/* loc pill */
+.loc-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1.5px solid var(--pub-bdr);background:#fff;color:var(--pub-mid);cursor:pointer;transition:all .15s}
+.loc-pill.active{background:var(--g2);color:#fff;border-color:var(--g2)}
+
+/* announcement card */
+.ann-card{background:linear-gradient(135deg,var(--g1),var(--g3));color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;position:relative;overflow:hidden}
+.ann-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,.05);border-radius:50%}
+
+/* schedule */
+.sch-grid{display:grid;grid-template-columns:100px 1fr;border:1px solid var(--pub-bdr);border-radius:12px;overflow:hidden}
+.sch-day{background:var(--g1);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1.5px;padding:13px 11px;display:flex;align-items:center;border-bottom:.5px solid rgba(255,255,255,.1)}
+.sch-day:last-child{border-bottom:none}
+.sch-cls{padding:9px 11px;border-bottom:.5px solid var(--pub-bdr);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.sch-cls:last-child{border-bottom:none}
+.cls-pill{padding:4px 11px;border-radius:20px;font-size:11px;font-weight:600}
+.cp-s{background:#e8f5e2;color:#1E3A10;border:1px solid #a8d08a}
+.cp-c{background:#fff8e1;color:#6b4a00;border:1px solid #e6c84a}
+.cp-y{background:#f3e8ff;color:#4a1a6b;border:1px solid #c9a0f7}
+.cp-sc{background:#e8f0ff;color:#1a2e6b;border:1px solid #a0b4f7}
+
+/* qr */
+.qr-outer{padding:20px;display:flex;flex-direction:column;gap:20px;align-items:center}
+@media(min-width:520px){.qr-outer{flex-direction:row;align-items:flex-start}}
+.qr-card{background:var(--g1);border-radius:18px;padding:18px 18px 14px;text-align:center;width:100%;max-width:195px}
+
+/* ═══════════════ ADMIN STYLES ═══════════════ */
+.admin-topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:center;gap:10px;height:52px;position:sticky;top:0;z-index:100}
+.atop-logo{width:32px;height:32px;background:linear-gradient(135deg,var(--g2),var(--g4));border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.atop-logo span{font-family:'Bebas Neue',sans-serif;font-size:11px;color:#fff;letter-spacing:1px}
+.atop-title{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--text);letter-spacing:2px;flex:1}
+.role-badge{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.rb-super{background:var(--wbg);color:var(--gold);border:1px solid rgba(201,162,39,.3)}
+.rb-admin{background:var(--sbg);color:var(--g5);border:1px solid rgba(143,201,106,.3)}
+.icon-btn{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s}
+.icon-btn:hover{background:var(--card2);color:var(--text)}
+
+.admin-layout{display:flex;min-height:calc(100vh - 52px)}
+.sidebar{width:210px;background:var(--surface);border-right:1px solid var(--border);flex-shrink:0;padding:14px 10px;display:flex;flex-direction:column}
+@media(max-width:680px){.sidebar{display:none}}
+.sl-sec{font-size:9.5px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;padding:0 8px;margin:12px 0 5px}
+.sl-sec:first-child{margin-top:0}
+.slink{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;margin-bottom:2px;border:1px solid transparent}
+.slink:hover{background:var(--card);color:var(--text)}
+.slink.active{background:var(--card2);color:var(--g5);border-color:var(--border)}
+.si{font-size:14px;width:18px;text-align:center}
+
+.a-content{flex:1;padding:18px;overflow-x:hidden;min-width:0}
+.view{display:none}.view.active{display:block;animation:fi .2s ease}
+
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+.ptitle{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:2px;line-height:1}
+.psub{font-size:12px;color:var(--text3);margin-top:3px}
+
+/* admin forms */
+.albl{display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.9px;margin-bottom:5px}
+.ainp{width:100%;padding:11px 13px;border:1px solid var(--border2);border-radius:10px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--text);background:var(--card);outline:none;margin-bottom:12px;transition:border .15s}
+.ainp:focus{border-color:var(--g4)}
+.asel{width:100%;padding:11px 13px;border:1px solid var(--border2);border-radius:10px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text2);background:var(--card);outline:none;margin-bottom:12px;appearance:none;cursor:pointer}
+.asel option{background:var(--surface)}
+.abtn{padding:12px 20px;background:var(--g2);color:#fff;border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;cursor:pointer;transition:background .15s;width:100%}
+.abtn:hover{background:var(--g3)}
+.abtn-sm{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--border2);border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;background:var(--card);color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.abtn-sm:hover{background:var(--card2);color:var(--text)}
+.abtn-sm.green{background:var(--g2);color:#fff;border-color:var(--g4)}
+.abtn-sm.gold{background:var(--wbg);color:var(--gold);border-color:rgba(201,162,39,.4)}
+.abtn-sm.red{background:var(--dbg);color:var(--dok);border-color:rgba(229,115,115,.3)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.asucc{background:var(--sbg);border:1px solid rgba(143,201,106,.3);border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--g5);margin-top:8px;display:none;text-align:center}
+.aerr{background:var(--dbg);border:1px solid rgba(229,115,115,.3);border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--dok);margin-top:8px;display:none;text-align:center}
+
+/* widgets */
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.w2{grid-column:span 2}
+@media(max-width:640px){.w2{grid-column:span 1}}
+.widget{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;transition:border-color .2s}
+.widget:hover{border-color:var(--border2)}
+.widget-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.widget-title{font-family:'Bebas Neue',sans-serif;font-size:13px;color:var(--text2);letter-spacing:1.5px}
+.wmenu{position:relative}
+.wmb{background:none;border:none;color:var(--text3);cursor:pointer;padding:4px 6px;border-radius:6px;font-size:13px}
+.wmb:hover{background:var(--card2);color:var(--text)}
+.wmdrop{position:absolute;right:0;top:100%;background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:5px;min-width:130px;z-index:50;display:none;box-shadow:var(--shadow)}
+.wmdrop.open{display:block}
+.wmitem{padding:7px 9px;font-size:12px;color:var(--text2);cursor:pointer;border-radius:6px;transition:all .15s}
+.wmitem:hover{background:var(--card2);color:var(--text)}
+.wmitem.red{color:var(--dok)}
+
+/* stat */
+.bigval{font-family:'Bebas Neue',sans-serif;font-size:44px;color:var(--text);letter-spacing:2px;line-height:1}
+.bigval.green{color:var(--g5)}.bigval.gold{color:var(--gold)}.bigval.red{color:var(--dok)}
+.stat-sub{font-size:11.5px;color:var(--text3);margin-top:4px}
+.mini-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mini-s{flex:1;min-width:70px;background:var(--surface);border-radius:9px;padding:11px 12px;text-align:center}
+.mini-v{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text);letter-spacing:1px}
+.mini-l{font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-top:1px}
+
+/* chart */
+.ch-box{position:relative}.ch-box.h160{height:160px}.ch-box.h200{height:200px}.ch-box.h240{height:240px}
+
+/* bar */
+.pbar-row{margin-bottom:9px}
+.pbar-hdr{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;color:var(--text)}
+.pbar-hdr span:last-child{color:var(--text3);font-size:11px}
+.pbar{height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+
+/* leaderboard */
+.ldr-row{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--surface);border-radius:9px;margin-bottom:5px;border:1px solid var(--border);transition:border-color .15s}
+.ldr-row:hover{border-color:var(--border2)}
+.ldr-rank{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--text3);width:22px;text-align:center;flex-shrink:0}
+.ldr-rank.r1{color:var(--gold)}.ldr-rank.r2{color:#aaa}.ldr-rank.r3{color:#cd7f32}
+.ldr-av{width:34px;height:34px;border-radius:50%;background:var(--g2);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:11px;color:#fff;flex-shrink:0}
+.ldr-av.f{background:var(--g4)}
+.ldr-info{flex:1;min-width:0}
+.ldr-name{font-weight:600;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldr-sub{font-size:10.5px;color:var(--text3);margin-top:1px}
+.ldr-count{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--g5);letter-spacing:1px}
+
+/* table */
+.dtbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dtbl{width:100%;border-collapse:collapse;font-size:12px;min-width:420px}
+.dtbl th{text-align:left;padding:7px 9px;font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);font-weight:700;border-bottom:1px solid var(--border)}
+.dtbl td{padding:8px 9px;border-bottom:.5px solid var(--border);color:var(--text)}
+.dtbl tr:hover td{background:var(--surface)}
+.dtbl tr:last-child td{border-bottom:none}
+
+/* badge */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.bok{background:var(--sbg);color:var(--sok);border:1px solid rgba(143,201,106,.3)}
+.bwarn{background:var(--wbg);color:var(--wok);border:1px solid rgba(201,162,39,.3)}
+.bexp{background:var(--dbg);color:var(--dok);border:1px solid rgba(229,115,115,.3)}
+.bgold{background:var(--wbg);color:var(--gold);border:1px solid rgba(201,162,39,.4)}
+
+/* heatmap */
+.hmap{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.hm-cell{aspect-ratio:1;border-radius:3px;background:var(--surface);cursor:pointer;position:relative}
+.hm-cell:hover::after{content:attr(data-t);position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border2);border-radius:6px;padding:4px 7px;font-size:9px;color:var(--text);white-space:nowrap;z-index:10;pointer-events:none}
+
+/* date filter */
+.df-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.df-btn{padding:5px 11px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;background:var(--card);border:1px solid var(--border);color:var(--text2);transition:all .15s}
+.df-btn.active{background:var(--g2);border-color:var(--g4);color:#fff}
+
+/* tab bar */
+.tab-bar{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tb{padding:7px 13px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;background:var(--card);color:var(--text2);border:none;font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.tb.active{background:var(--g2);color:#fff}
+
+/* customise bar */
+.cbar{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;margin-bottom:14px;display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.cbar.on{display:flex}
+
+/* picker overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:580px){.overlay{align-items:center;padding:20px}}
+.sheet{background:var(--surface);border-radius:22px 22px 0 0;padding:22px;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media(min-width:580px){.sheet{border-radius:22px}}
+.sheet-pub{background:#fff;color:var(--pub-text)}
+.sheet-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sheet-title{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);letter-spacing:1px}
+.sheet-pub .sheet-title{color:var(--g2)}
+.xbtn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px;padding:2px 5px;line-height:1}
+.sheet-pub .xbtn{color:var(--pub-mid)}
+
+/* catalog */
+.pcat-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pcat{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:var(--card);border:1px solid var(--border);color:var(--text2);transition:all .15s}
+.pcat.active{background:var(--g2);border-color:var(--g4);color:#fff}
+.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.cc{background:var(--card);border:1.5px solid var(--border);border-radius:11px;padding:13px;cursor:pointer;transition:all .2s;position:relative}
+.cc:hover{border-color:var(--g4);background:var(--card2)}
+.cc.added{border-color:var(--g5);opacity:.55;pointer-events:none}
+.cc.added::after{content:'✓';position:absolute;top:8px;right:10px;font-size:12px;color:var(--g5);font-weight:700}
+.cc-icon{font-size:22px;margin-bottom:7px}
+.cc-name{font-weight:600;font-size:12.5px;color:var(--text);margin-bottom:2px}
+.cc-desc{font-size:10.5px;color:var(--text3);line-height:1.4}
+
+/* login */
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;background:var(--bg)}
+.login-card{background:var(--surface);border:1px solid var(--border2);border-radius:22px;padding:32px 28px;width:100%;max-width:340px;text-align:center;box-shadow:var(--shadow)}
+.l-logo{width:68px;height:68px;background:linear-gradient(135deg,var(--g2),var(--g4));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 0 28px rgba(78,122,50,0.4)}
+.l-logo span{font-family:'Bebas Neue',sans-serif;font-size:24px;color:#fff;letter-spacing:2px}
+.who-row{display:flex;gap:8px;margin-bottom:18px}
+.who-btn{flex:1;padding:10px 6px;border-radius:11px;border:1.5px solid var(--border2);background:var(--card);font-size:11.5px;font-weight:700;cursor:pointer;color:var(--text2);transition:all .2s;font-family:'DM Sans',sans-serif}
+.who-btn.active.super{border-color:var(--gold);background:var(--wbg);color:var(--gold)}
+.who-btn.active.admin{border-color:var(--g5);background:var(--sbg);color:var(--g5)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--border2);transition:all .2s}
+.dot.filled{background:var(--g5);box-shadow:0 0 8px rgba(143,201,106,.5)}
+.pkey{padding:14px;background:var(--card);border:1px solid var(--border);border-radius:11px;font-size:19px;font-weight:600;cursor:pointer;color:var(--text);font-family:'DM Sans',sans-serif;transition:all .15s}
+.pkey:active,.pkey:hover{background:var(--g2);border-color:var(--g4);color:#fff}
+
+/* mobile nav */
+.mob-nav{display:none;background:var(--surface);border-top:1px solid var(--border);padding:6px 8px;justify-content:space-around;position:sticky;bottom:0;z-index:100}
+@media(max-width:680px){.mob-nav{display:flex}}
+.mni{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 10px;border-radius:9px;cursor:pointer;color:var(--text3);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;transition:all .15s}
+.mni.active{color:var(--g5);background:var(--sbg)}
+.mni-icon{font-size:17px}
+
+/* CSV import */
+.csv-drop{border:2px dashed var(--border2);border-radius:14px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--card)}
+.csv-drop:hover,.csv-drop.drag{border-color:var(--g4);background:var(--card2)}
+.csv-drop input{display:none}
+.csv-preview{background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin-top:14px}
+.csv-prev-hdr{padding:12px 14px;background:var(--card2);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.csv-table-wrap{overflow-x:auto;max-height:260px}
+.csv-tbl{width:100%;border-collapse:collapse;font-size:11.5px;min-width:400px}
+.csv-tbl th{padding:7px 9px;background:var(--card);font-size:10px;text-transform:uppercase;color:var(--text3);font-weight:700;letter-spacing:.7px;white-space:nowrap;position:sticky;top:0}
+.csv-tbl td{padding:7px 9px;border-bottom:.5px solid var(--border);color:var(--text);white-space:nowrap}
+.csv-tbl tr:hover td{background:var(--card)}
+.map-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.import-progress{background:var(--surface);border-radius:10px;padding:16px;margin-top:12px;display:none}
+.prog-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px}
+.prog-fill{height:100%;background:var(--g5);border-radius:4px;transition:width .3s}
+
+.empty{text-align:center;padding:28px;color:var(--text3);font-size:13px}
+.divider{height:.5px;background:var(--border);margin:16px 0}
+.flex{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* pub member row */
+.pmrow{display:flex;align-items:center;gap:10px;padding:9px 11px;background:#f0f5ec;border-radius:9px;margin-bottom:6px}
+.pmav{width:34px;height:34px;border-radius:50%;background:var(--g2);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:11px;color:#fff;flex-shrink:0}
+.pmav.f{background:var(--g4)}
+.admin-mav{width:36px;height:36px;border-radius:50%;background:var(--g3);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:12px;color:#fff;flex-shrink:0}
+.admin-mav.super{background:var(--gold);color:#111}
+.settings-box{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:16px;margin-bottom:12px}
+.danger-box{background:var(--dbg);border:1px solid rgba(229,115,115,.3);border-radius:13px;padding:16px}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     PUBLIC SCREEN
+═══════════════════════════════════════════════ -->
+<div id="publicScreen">
+  <div class="app">
+    <div class="pub-nav">
+      <div class="pub-logo"><span>MINT</span></div>
+      <div class="pub-nav-title">GYM</div>
+      <button class="pbtn-sm" onclick="goAdmin()" style="font-size:11px">🔒 Admin</button>
+    </div>
+    <div class="pub-tabs">
+      <div class="ptab active" onclick="pSw('checkin')">Check In</div>
+      <div class="ptab" onclick="pSw('schedule')">Schedule</div>
+      <div class="ptab" onclick="pSw('qr')">QR Code</div>
+    </div>
+
+    <!-- CHECK-IN -->
+    <div class="pub-panel active" id="ppanel-checkin">
+      <div style="max-width:440px;margin:0 auto;padding:20px">
+        <div style="text-align:center;padding-bottom:20px;margin-bottom:20px;border-bottom:.5px solid var(--pub-bdr)">
+          <div style="width:64px;height:64px;background:var(--g1);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><span style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#fff;letter-spacing:2px">MINT</span></div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--g2);letter-spacing:2px">MEMBER CHECK-IN</div>
+          <div style="font-size:11px;color:var(--pub-mid);text-transform:uppercase;letter-spacing:2px;margin-top:2px">Attendance Portal</div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+            <span class="loc-pill active" id="loc-w" onclick="setLoc('Westlands')">📍 Westlands</span>
+            <span class="loc-pill" id="loc-l" onclick="setLoc('Lavington')">📍 Lavington</span>
+          </div>
+        </div>
+        <label class="plbl">Full Name</label>
+        <input class="pinp" id="ciName" type="text" placeholder="e.g. Jane Mwangi" autocomplete="name"/>
+        <label class="plbl">Or select a registered member</label>
+        <select class="psel" id="ciSel" onchange="fillM(this.value)"><option value="">— Choose a member —</option></select>
+        <label class="plbl">Today's Class</label>
+        <select class="psel" id="ciClass"><option value="">— Select class —</option></select>
+        <button class="pbtn" onclick="doCI()">CHECK IN NOW</button>
+        <div id="ciResult" class="rc"></div>
+        <div id="pubAnn" style="margin-top:18px"></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="pub-panel" id="ppanel-schedule">
+      <div style="padding:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+          <div>
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--g2);letter-spacing:1.5px">WEEKLY SCHEDULE</div>
+            <div style="font-size:12px;color:var(--pub-mid)">Unlimited classes · 8,500 KSH/month</div>
+          </div>
+          <div style="background:var(--g1);color:#fff;border-radius:10px;padding:8px 14px;text-align:center">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold)">8,500</div>
+            <div style="font-size:9px;opacity:.7;text-transform:uppercase;letter-spacing:.8px">KSH/MO</div>
+          </div>
+        </div>
+        <div style="background:#f0f5ec;border-radius:9px;padding:9px 13px;margin-bottom:14px;font-size:12.5px;color:var(--pub-mid)">⚡ <strong style="color:var(--g2)">Free Trial Class</strong> — Westlands: 21 Jaralam Rd &nbsp;|&nbsp; Lavington: 101 Manyani East Rd</div>
+        <div class="sch-grid" id="schGrid"></div>
+        <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:7px" id="timeSlots"></div>
+      </div>
+    </div>
+
+    <!-- QR CODE -->
+    <div class="pub-panel" id="ppanel-qr">
+      <div class="qr-outer">
+        <div class="qr-card">
+          <div style="width:68px;height:68px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><span style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--g1);letter-spacing:2px">MINT</span></div>
+          <div style="background:#fff;border-radius:9px;padding:7px;display:inline-block;margin-bottom:4px"><canvas id="qrCanvas" width="154" height="154"></canvas></div>
+          <div style="font-size:10px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:1.5px;font-weight:600">Scan to Check In</div>
+        </div>
+        <div style="flex:1;min-width:200px;padding-top:4px">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--g2);letter-spacing:1.5px;line-height:1.05;margin-bottom:10px">MINT GYM<br>ATTENDANCE<br>CHECK-IN</div>
+          <p style="font-size:13px;color:var(--pub-mid);line-height:1.65;margin-bottom:14px">Print and mount at your gym entrance. Members scan to log attendance — subscription verified instantly.</p>
+          <ul style="list-style:none">
+            ${['Member scans QR at entrance','Selects class and enters name','Attendance logged with timestamp','Subscription status verified instantly','Records live in Admin Dashboard'].map((s,i)=>`<li style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--pub-text);padding:6px 0;border-bottom:.5px solid var(--pub-bdr)"><span style="width:20px;height:20px;background:var(--g2);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">${i+1}</span><span>${s}</span></li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     ADMIN LOGIN
+═══════════════════════════════════════════════ -->
+<div id="loginScreen" style="display:none">
+  <div class="login-card">
+    <div class="l-logo"><span>MINT</span></div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);letter-spacing:2px;margin-bottom:4px">ADMIN LOGIN</div>
+    <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:18px">Analytics Dashboard</div>
+    <div class="who-row">
+      <div class="who-btn super active" id="whoSuper" onclick="setWho('super')">⭐ Super User</div>
+      <div class="who-btn admin" id="whoAdmin" onclick="setWho('admin')">🔑 Admin</div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:14px;margin:0 0 6px" id="pinDots">
+      <div class="dot" id="d0"></div><div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+    </div>
+    <div id="pinErr" style="font-size:12px;color:var(--dok);margin-top:4px;min-height:16px;text-align:center"></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px;max-width:210px;margin-left:auto;margin-right:auto">
+      <button class="pkey" onclick="pk('1')">1</button><button class="pkey" onclick="pk('2')">2</button><button class="pkey" onclick="pk('3')">3</button>
+      <button class="pkey" onclick="pk('4')">4</button><button class="pkey" onclick="pk('5')">5</button><button class="pkey" onclick="pk('6')">6</button>
+      <button class="pkey" onclick="pk('7')">7</button><button class="pkey" onclick="pk('8')">8</button><button class="pkey" onclick="pk('9')">9</button>
+      <button class="pkey" onclick="pk('clr')" style="font-size:11px">CLR</button>
+      <button class="pkey" onclick="pk('0')">0</button>
+      <button class="pkey" onclick="pk('del')" style="font-size:11px">DEL</button>
+    </div>
+    <div style="font-size:10px;color:var(--text3);margin-top:12px">Super: <strong>1234</strong> &nbsp;·&nbsp; Admin: <strong>5678</strong></div>
+    <button class="abtn-sm" onclick="backToPublic()" style="margin-top:14px;width:100%;justify-content:center">← Back to Check-In</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     ADMIN DASHBOARD
+═══════════════════════════════════════════════ -->
+<div id="adminScreen" style="display:none">
+  <div class="admin-topbar">
+    <div class="atop-logo"><span>MINT</span></div>
+    <div class="atop-title">GYM ANALYTICS</div>
+    <span class="role-badge" id="roleBadge"></span>
+    <div class="flex" style="gap:6px;margin-left:auto">
+      <button class="icon-btn" onclick="exportCSV()" title="Export CSV">⬇</button>
+      <button class="icon-btn" onclick="backToPublic()" title="Check-In Portal">🏠</button>
+      <button class="icon-btn" onclick="doLogout()" title="Lock">🔒</button>
+    </div>
+  </div>
+  <div class="admin-layout">
+    <div class="sidebar">
+      <div class="sl-sec">Analytics</div>
+      <div class="slink active" id="sl-dashboard" onclick="aShow('dashboard')"><span class="si">📊</span>My Dashboard</div>
+      <div class="slink" id="sl-attendance" onclick="aShow('attendance')"><span class="si">📅</span>Attendance</div>
+      <div class="slink" id="sl-members" onclick="aShow('members')"><span class="si">👥</span>Members</div>
+      <div class="slink" id="sl-classes" onclick="aShow('classes')"><span class="si">🏋️</span>Classes</div>
+      <div class="slink" id="sl-retention" onclick="aShow('retention')"><span class="si">🔄</span>Retention</div>
+      <div class="slink" id="sl-revenue" onclick="aShow('revenue')"><span class="si">💰</span>Revenue</div>
+      <div class="sl-sec">Management</div>
+      <div class="slink" id="sl-import" onclick="aShow('import')"><span class="si">📥</span>Import CSV</div>
+      <div class="slink" id="sl-memberlist" onclick="aShow('memberlist')"><span class="si">📋</span>Member List</div>
+      <div class="slink" id="sl-announce" onclick="aShow('announce')"><span class="si">📢</span>Announcements</div>
+      <div class="slink super-only" id="sl-admins" onclick="aShow('admins')" style="display:none"><span class="si">⭐</span>Admin Users</div>
+      <div class="slink" id="sl-settings" onclick="aShow('settings')"><span class="si">⚙️</span>Settings</div>
+    </div>
+    <div class="a-content">
+
+      <!-- DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="ph">
+          <div><div class="ptitle">MY DASHBOARD</div><div class="psub">Customise your analytics — add, remove and rearrange widgets</div></div>
+          <div class="flex">
+            <div class="df-bar" style="margin:0">
+              <div class="df-btn active" onclick="setDF('month',this)">Month</div>
+              <div class="df-btn" onclick="setDF('quarter',this)">Quarter</div>
+              <div class="df-btn" onclick="setDF('year',this)">Year</div>
+              <div class="df-btn" onclick="setDF('all',this)">All Time</div>
+            </div>
+            <button class="abtn-sm green" onclick="openPicker()">＋ Widget</button>
+            <button class="abtn-sm" id="custBtn" onclick="toggleCust()">✦ Customise</button>
+          </div>
+        </div>
+        <div class="cbar" id="custBar">
+          <span style="font-size:12px;color:var(--text2);flex:1">✦ Customise mode — click ✕ on any widget to remove it</span>
+          <button class="abtn-sm green" onclick="toggleCust()">Done</button>
+        </div>
+        <div class="wgrid" id="dashGrid"></div>
+        <div class="empty" id="dashEmpty" style="display:none">
+          <div style="font-size:32px;margin-bottom:10px">📊</div>
+          <div style="font-weight:600;color:var(--text2);margin-bottom:6px">Dashboard is empty</div>
+          <div style="margin-bottom:14px">Add widgets to build your custom analytics view</div>
+          <button class="abtn" onclick="openPicker()" style="width:auto;padding:10px 22px;font-size:16px">＋ Add First Widget</button>
+        </div>
+      </div>
+
+      <!-- ATTENDANCE -->
+      <div class="view" id="view-attendance">
+        <div class="ph"><div><div class="ptitle">ATTENDANCE</div><div class="psub">Full attendance analytics</div></div>
+        <div class="flex">
+          <div class="df-bar" style="margin:0" id="attDFBar">
+            <div class="df-btn active" onclick="setADF('week',this)">Week</div>
+            <div class="df-btn" onclick="setADF('month',this)">Month</div>
+            <div class="df-btn" onclick="setADF('quarter',this)">Quarter</div>
+            <div class="df-btn" onclick="setADF('year',this)">Year</div>
+          </div>
+          <button class="abtn-sm" onclick="exportCSV()">⬇ Export</button>
+        </div></div>
+        <div class="wgrid" id="attGrid"></div>
+      </div>
+
+      <!-- MEMBERS ANALYTICS -->
+      <div class="view" id="view-members">
+        <div class="ph"><div><div class="ptitle">MEMBER ANALYTICS</div><div class="psub">Demographics, growth, and insights</div></div></div>
+        <div class="wgrid" id="memberGrid"></div>
+      </div>
+
+      <!-- CLASSES -->
+      <div class="view" id="view-classes">
+        <div class="ph"><div><div class="ptitle">CLASS ANALYTICS</div><div class="psub">Performance by class type and time</div></div></div>
+        <div class="wgrid" id="classGrid"></div>
+      </div>
+
+      <!-- RETENTION -->
+      <div class="view" id="view-retention">
+        <div class="ph"><div><div class="ptitle">RETENTION & CHURN</div><div class="psub">Member loyalty and at-risk detection</div></div></div>
+        <div class="wgrid" id="retGrid"></div>
+      </div>
+
+      <!-- REVENUE -->
+      <div class="view" id="view-revenue">
+        <div class="ph"><div><div class="ptitle">REVENUE</div><div class="psub">Subscription value and forecasts</div></div></div>
+        <div class="wgrid" id="revGrid"></div>
+      </div>
+
+      <!-- CSV IMPORT -->
+      <div class="view" id="view-import">
+        <div class="ph"><div><div class="ptitle">IMPORT MEMBERS</div><div class="psub">Upload a CSV to bulk-import or update member records</div></div></div>
+
+        <!-- Step indicator -->
+        <div style="display:flex;gap:0;margin-bottom:20px;background:var(--surface);border-radius:12px;padding:4px;overflow:hidden" id="importSteps">
+          <div class="import-step active" id="is1" style="flex:1;padding:8px;text-align:center;border-radius:9px;font-size:11px;font-weight:600;color:var(--g5);background:var(--card2)">① Upload</div>
+          <div class="import-step" id="is2" style="flex:1;padding:8px;text-align:center;border-radius:9px;font-size:11px;font-weight:600;color:var(--text3)">② Map Columns</div>
+          <div class="import-step" id="is3" style="flex:1;padding:8px;text-align:center;border-radius:9px;font-size:11px;font-weight:600;color:var(--text3)">③ Preview</div>
+          <div class="import-step" id="is4" style="flex:1;padding:8px;text-align:center;border-radius:9px;font-size:11px;font-weight:600;color:var(--text3)">④ Import</div>
+        </div>
+
+        <!-- Step 1: Upload -->
+        <div id="importStep1">
+          <div class="csv-drop" id="csvDrop" onclick="document.getElementById('csvFile').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+            <input type="file" id="csvFile" accept=".csv,.txt" onchange="handleFile(event)"/>
+            <div style="font-size:36px;margin-bottom:10px">📥</div>
+            <div style="font-weight:600;color:var(--text);margin-bottom:5px">Drop your CSV file here</div>
+            <div style="font-size:12px;color:var(--text3)">or click to browse · accepts .csv files</div>
+          </div>
+
+          <div style="margin-top:18px;background:var(--surface);border-radius:12px;padding:16px">
+            <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px">📋 Expected CSV Format</div>
+            <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Your CSV can have any column names — you'll map them in the next step. Supported fields:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+              ${['Name / First Name / Last Name','Gender (M/F/Male/Female)','Phone','Location (Westlands/Lavington)','Plan (Monthly/Quarterly/Annual)','Subscription End Date','Paid (Yes/No/True/False)'].map(f=>`<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:11px;color:var(--text2)">${f}</span>`).join('')}
+            </div>
+            <button class="abtn-sm green" onclick="downloadTemplate()">⬇ Download Template CSV</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Map columns -->
+        <div id="importStep2" style="display:none">
+          <div style="background:var(--surface);border-radius:12px;padding:16px;margin-bottom:14px">
+            <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Map your CSV columns</div>
+            <div style="font-size:12px;color:var(--text3);margin-bottom:14px">Tell us which column in your file corresponds to each MINT field.</div>
+            <div class="map-grid" id="mapGrid"></div>
+          </div>
+          <div class="csv-preview" id="csvPreviewWrap">
+            <div class="csv-prev-hdr">
+              <div style="font-size:12px;font-weight:600;color:var(--text)" id="csvFileInfo"></div>
+              <span class="badge bok" id="csvRowCount"></span>
+            </div>
+            <div class="csv-table-wrap"><table class="csv-tbl" id="csvPreviewTable"></table></div>
+          </div>
+          <div class="flex" style="margin-top:14px;gap:8px">
+            <button class="abtn-sm" onclick="importStep(1)">← Back</button>
+            <button class="abtn-sm green" onclick="importStep(3)">Preview Import →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Preview -->
+        <div id="importStep3" style="display:none">
+          <div style="background:var(--surface);border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px">Import Preview</div>
+            <div class="mini-row" id="importStats"></div>
+          </div>
+          <div style="margin-bottom:14px">
+            <label class="albl">Duplicate handling</label>
+            <select class="asel" id="dupMode" style="max-width:300px">
+              <option value="skip">Skip duplicates (keep existing)</option>
+              <option value="update">Update existing members</option>
+              <option value="add">Add all as new members</option>
+            </select>
+          </div>
+          <div class="csv-preview">
+            <div class="csv-table-wrap"><table class="csv-tbl" id="importPreviewTable"></table></div>
+          </div>
+          <div class="flex" style="margin-top:14px;gap:8px">
+            <button class="abtn-sm" onclick="importStep(2)">← Back</button>
+            <button class="abtn-sm green" onclick="runImport()">✓ Import Members</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Done -->
+        <div id="importStep4" style="display:none">
+          <div style="background:var(--sbg);border:1px solid rgba(143,201,106,.3);border-radius:14px;padding:24px;text-align:center;margin-bottom:16px">
+            <div style="font-size:40px;margin-bottom:10px">✅</div>
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--g5);letter-spacing:1.5px;margin-bottom:6px">IMPORT COMPLETE</div>
+            <div style="font-size:13px;color:var(--text2)" id="importDoneMsg"></div>
+          </div>
+          <div style="background:var(--wbg);border:1px solid rgba(201,162,39,.3);border-radius:12px;padding:14px;margin-bottom:14px">
+            <div style="font-size:12.5px;font-weight:600;color:var(--gold);margin-bottom:6px">🔄 Dashboard Auto-Updated</div>
+            <div style="font-size:12px;color:var(--text3)">All dashboards have been automatically refreshed with the imported member data. You can also manually refresh any widget using the ⋯ menu on each widget.</div>
+          </div>
+          <div class="flex">
+            <button class="abtn-sm green" onclick="aShow('dashboard')">📊 View Dashboard</button>
+            <button class="abtn-sm" onclick="aShow('memberlist')">📋 View Member List</button>
+            <button class="abtn-sm" onclick="resetImport()">📥 Import Another File</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEMBER LIST -->
+      <div class="view" id="view-memberlist">
+        <div class="ph"><div><div class="ptitle">MEMBER LIST</div><div class="psub">All registered members</div></div>
+          <div class="flex">
+            <button class="abtn-sm green" onclick="openModal('addMemberModal')">＋ Add</button>
+            <button class="abtn-sm" onclick="aShow('import')">📥 Import CSV</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap">
+          <input class="ainp" style="flex:1;margin:0;min-width:150px" id="mSearch" oninput="renderML()" placeholder="🔍 Search name..."/>
+          <select class="asel" style="width:auto;margin:0" id="mFStatus" onchange="renderML()"><option value="">All Status</option><option value="active">Active</option><option value="expiring">Expiring</option><option value="expired">Expired</option></select>
+          <select class="asel" style="width:auto;margin:0" id="mFGender" onchange="renderML()"><option value="">All Genders</option><option value="M">Male</option><option value="F">Female</option></select>
+          <select class="asel" style="width:auto;margin:0" id="mFLoc" onchange="renderML()"><option value="">All Locations</option><option value="Westlands">Westlands</option><option value="Lavington">Lavington</option></select>
+        </div>
+        <div id="mlArea"></div>
+      </div>
+
+      <!-- ANNOUNCEMENTS -->
+      <div class="view" id="view-announce">
+        <div class="ph"><div><div class="ptitle">ANNOUNCEMENTS</div><div class="psub">Shown on the member check-in portal</div></div>
+          <button class="abtn-sm green" onclick="openModal('annModal')">＋ New</button>
+        </div>
+        <div id="annArea"></div>
+      </div>
+
+      <!-- ADMINS -->
+      <div class="view" id="view-admins">
+        <div class="ph"><div><div class="ptitle">ADMIN USERS</div><div class="psub">Super User controls</div></div>
+          <button class="abtn-sm gold" onclick="openModal('addAdminModal')">＋ Add Admin</button>
+        </div>
+        <div id="adminArea"></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="view" id="view-settings">
+        <div class="ph"><div><div class="ptitle">SETTINGS</div></div></div>
+        <div style="max-width:400px">
+          <div class="settings-box">
+            <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">🔑 Change PIN</div>
+            <label class="albl">New 4-digit PIN</label><input class="ainp" type="password" id="newPin1" maxlength="4" inputmode="numeric" placeholder="New PIN"/>
+            <label class="albl">Confirm PIN</label><input class="ainp" type="password" id="newPin2" maxlength="4" inputmode="numeric" placeholder="Confirm"/>
+            <button class="abtn" onclick="changePin()">SAVE PIN</button>
+            <div id="pinMsg" style="font-size:12px;margin-top:8px;min-height:16px"></div>
+          </div>
+          <div class="danger-box">
+            <div style="font-size:13px;font-weight:700;color:var(--dok);margin-bottom:6px">⚠️ Danger Zone</div>
+            <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Permanently delete all check-in logs. Members not affected.</div>
+            <button class="abtn-sm red" onclick="clearLogs()">🗑 Clear All Logs</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /a-content -->
+  </div><!-- /admin-layout -->
+
+  <div class="mob-nav">
+    <div class="mni active" id="mn-dashboard" onclick="aShow('dashboard')"><div class="mni-icon">📊</div>Dash</div>
+    <div class="mni" id="mn-attendance" onclick="aShow('attendance')"><div class="mni-icon">📅</div>Attend</div>
+    <div class="mni" id="mn-import" onclick="aShow('import')"><div class="mni-icon">📥</div>Import</div>
+    <div class="mni" id="mn-memberlist" onclick="aShow('memberlist')"><div class="mni-icon">📋</div>Members</div>
+    <div class="mni" id="mn-settings" onclick="aShow('settings')"><div class="mni-icon">⚙️</div>Settings</div>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+<div id="pickerOverlay" class="overlay" style="display:none" onclick="if(event.target===this)closePicker()">
+  <div class="sheet">
+    <div class="sheet-hdr"><div class="sheet-title">ADD WIDGET</div><button class="xbtn" onclick="closePicker()">✕</button></div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px">Select analytics widgets to add to your dashboard. Each role saves its own layout.</div>
+    <div class="pcat-bar" id="pcatBar"></div>
+    <div class="catalog" id="catalog"></div>
+  </div>
+</div>
+
+<div id="addMemberModal" class="overlay" style="display:none" onclick="if(event.target===this)closeModal('addMemberModal')">
+  <div class="sheet" style="max-width:480px">
+    <div class="sheet-hdr"><div class="sheet-title">ADD MEMBER</div><button class="xbtn" onclick="closeModal('addMemberModal')">✕</button></div>
+    <div class="form-row"><div><label class="albl">First Name</label><input class="ainp" id="mFirst" placeholder="Jane"/></div><div><label class="albl">Last Name</label><input class="ainp" id="mLast" placeholder="Mwangi"/></div></div>
+    <div class="form-row"><div><label class="albl">Gender</label><select class="asel" id="mGender"><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></div><div><label class="albl">Phone</label><input class="ainp" id="mPhone" placeholder="+254 7XX..."/></div></div>
+    <div class="form-row"><div><label class="albl">Location</label><select class="asel" id="mLoc"><option>Westlands</option><option>Lavington</option><option>Both</option></select></div><div><label class="albl">Plan</label><select class="asel" id="mPlan"><option>Monthly</option><option>Quarterly</option><option>Annual</option></select></div></div>
+    <label class="albl">Subscription End Date</label><input class="ainp" type="date" id="mEnd"/>
+    <label class="albl">Payment Status</label><select class="asel" id="mPaid"><option value="true">Paid ✓</option><option value="false">Unpaid</option></select>
+    <button class="abtn" onclick="saveMember()">SAVE MEMBER</button>
+    <div class="asucc" id="addMMsg">✓ Member added!</div>
+  </div>
+</div>
+
+<div id="editMemberModal" class="overlay" style="display:none" onclick="if(event.target===this)closeModal('editMemberModal')">
+  <div class="sheet" style="max-width:480px">
+    <div class="sheet-hdr"><div class="sheet-title">EDIT MEMBER</div><button class="xbtn" onclick="closeModal('editMemberModal')">✕</button></div>
+    <input type="hidden" id="editId"/>
+    <div class="form-row"><div><label class="albl">First Name</label><input class="ainp" id="eFirst"/></div><div><label class="albl">Last Name</label><input class="ainp" id="eLast"/></div></div>
+    <div class="form-row"><div><label class="albl">Gender</label><select class="asel" id="eGender"><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></div><div><label class="albl">Phone</label><input class="ainp" id="ePhone"/></div></div>
+    <div class="form-row"><div><label class="albl">Location</label><select class="asel" id="eLoc"><option>Westlands</option><option>Lavington</option><option>Both</option></select></div><div><label class="albl">Plan</label><select class="asel" id="ePlan"><option>Monthly</option><option>Quarterly</option><option>Annual</option></select></div></div>
+    <label class="albl">Subscription End Date</label><input class="ainp" type="date" id="eEnd"/>
+    <label class="albl">Payment Status</label><select class="asel" id="ePaid"><option value="true">Paid ✓</option><option value="false">Unpaid</option></select>
+    <button class="abtn" onclick="saveEdit()">SAVE CHANGES</button>
+    <div class="asucc" id="editMsg">✓ Updated!</div>
+  </div>
+</div>
+
+<div id="annModal" class="overlay" style="display:none" onclick="if(event.target===this)closeModal('annModal')">
+  <div class="sheet" style="max-width:420px">
+    <div class="sheet-hdr"><div class="sheet-title">NEW ANNOUNCEMENT</div><button class="xbtn" onclick="closeModal('annModal')">✕</button></div>
+    <div class="pcat-bar" id="annTypeSel">
+      <div class="pcat active" id="at-general" onclick="setAT('general')">General</div>
+      <div class="pcat" id="at-event" onclick="setAT('event')">Event</div>
+      <div class="pcat" id="at-promo" onclick="setAT('promo')">Promo</div>
+      <div class="pcat" id="at-alert" onclick="setAT('alert')">Alert</div>
+    </div>
+    <label class="albl">Title</label><input class="ainp" id="annTitle" placeholder="e.g. Public Holiday Hours"/>
+    <label class="albl">Message</label><textarea class="ainp" id="annBody" rows="3" style="resize:vertical;font-family:'DM Sans',sans-serif"></textarea>
+    <button class="abtn" onclick="saveAnn()">PUBLISH</button>
+    <div class="asucc" id="annMsg">✓ Published!</div>
+  </div>
+</div>
+
+<div id="addAdminModal" class="overlay" style="display:none" onclick="if(event.target===this)closeModal('addAdminModal')">
+  <div class="sheet" style="max-width:380px">
+    <div class="sheet-hdr"><div class="sheet-title">ADD ADMIN</div><button class="xbtn" onclick="closeModal('addAdminModal')">✕</button></div>
+    <label class="albl">Full Name</label><input class="ainp" id="adName" placeholder="e.g. David Omondi"/>
+    <label class="albl">PIN (4 digits)</label><input class="ainp" type="password" id="adPin" maxlength="4" inputmode="numeric"/>
+    <label class="albl">Dashboard Access Level</label>
+    <select class="asel" id="adAccess"><option value="all">Full Analytics Access</option><option value="attendance">Attendance Only</option><option value="members">Members Only</option></select>
+    <button class="abtn" onclick="saveAdmin()">CREATE ADMIN</button>
+    <div class="asucc" id="addAdMsg">✓ Admin created!</div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONSTANTS & DATA
+// ══════════════════════════════════════════
+const K={m:'mint-mb-v5',l:'mint-lg-v5',sp:'mint-sp-v2',ad:'mint-ad-v3',an:'mint-an-v2',dash:'mint-dash-v2'};
+
+const CLASSES=[
+  {id:'strength-legs',name:'Strength Legs',type:'strength'},
+  {id:'strength-push',name:'Strength Push',type:'strength'},
+  {id:'strength-pull',name:'Strength Pull',type:'strength'},
+  {id:'conditioning',name:'Conditioning',type:'conditioning'},
+  {id:'yoga',name:'Yoga',type:'yoga'},
+  {id:'sc',name:'Strength & Conditioning',type:'sc'},
+];
+const SCHEDULE=[
+  {day:'MONDAY',cls:['strength-legs','conditioning']},
+  {day:'TUESDAY',cls:['conditioning']},
+  {day:'WEDNESDAY',cls:['yoga','strength-push']},
+  {day:'THURSDAY',cls:['conditioning']},
+  {day:'FRIDAY',cls:['strength-pull']},
+  {day:'SATURDAY',cls:['sc']},
+];
+const TIMES=[{t:'6:00 AM',loc:'All'},{t:'7:15 AM',loc:'Lavington'},{t:'7:30 AM',loc:'Westlands'},{t:'9:00 AM',loc:'All'},{t:'5:30 PM',loc:'All'},{t:'7:00 PM',loc:'Lavington'}];
+
+const SEED_M=[
+  {id:'m1',name:'James Kamau',gender:'M',phone:'+254700001111',location:'Westlands',plan:'Monthly',subEnd:dfn(18),paid:true},
+  {id:'m2',name:'Faith Wanjiru',gender:'F',phone:'+254700002222',location:'Lavington',plan:'Quarterly',subEnd:dfn(62),paid:true},
+  {id:'m3',name:'Brian Otieno',gender:'M',phone:'+254700003333',location:'Westlands',plan:'Monthly',subEnd:dfn(-4),paid:false},
+  {id:'m4',name:'Grace Njeri',gender:'F',phone:'+254700004444',location:'Both',plan:'Annual',subEnd:dfn(200),paid:true},
+  {id:'m5',name:'Kevin Odhiambo',gender:'M',phone:'+254700005555',location:'Lavington',plan:'Monthly',subEnd:dfn(5),paid:true},
+  {id:'m6',name:'Amina Hassan',gender:'F',phone:'+254700006666',location:'Westlands',plan:'Quarterly',subEnd:dfn(-15),paid:false},
+  {id:'m7',name:'Diana Muthoni',gender:'F',phone:'+254700007777',location:'Lavington',plan:'Monthly',subEnd:dfn(28),paid:true},
+  {id:'m8',name:'Peter Njoroge',gender:'M',phone:'+254700008888',location:'Westlands',plan:'Monthly',subEnd:dfn(4),paid:true},
+  {id:'m9',name:'Lydia Achieng',gender:'F',phone:'+254700009999',location:'Lavington',plan:'Annual',subEnd:dfn(150),paid:true},
+  {id:'m10',name:'Samuel Mwenda',gender:'M',phone:'+254700010000',location:'Westlands',plan:'Quarterly',subEnd:dfn(45),paid:true},
+];
+const SEED_AD=[{id:'a1',name:'Front Desk',pin:'5678',access:'all',createdBy:'super'}];
+const SEED_AN=[{id:'an1',type:'promo',title:'Free Trial Class!',body:'Bring a friend — free trial at both branches.',date:new Date().toISOString(),active:true}];
+const DEFAULT_DASH=['checkins-today','active-members','top-attendees','daily-checkins','gender-split','class-popularity','expiring-soon','weekly-trend','location-split','retention-rate'];
+
+function dfn(d){const t=new Date();t.setDate(t.getDate()+d);return t.toISOString().split('T')[0]}
+function gM(){try{const r=localStorage.getItem(K.m);if(r)return JSON.parse(r)}catch(e){}localStorage.setItem(K.m,JSON.stringify(SEED_M));return SEED_M}
+function sM(d){try{localStorage.setItem(K.m,JSON.stringify(d))}catch(e){}}
+function gL(){try{const r=localStorage.getItem(K.l);if(r)return JSON.parse(r)}catch(e){}return[]}
+function sL(d){try{localStorage.setItem(K.l,JSON.stringify(d))}catch(e){}}
+function gSP(){try{return localStorage.getItem(K.sp)||'1234'}catch(e){return'1234'}}
+function sSP(p){try{localStorage.setItem(K.sp,p)}catch(e){}}
+function gAD(){try{const r=localStorage.getItem(K.ad);if(r)return JSON.parse(r)}catch(e){}localStorage.setItem(K.ad,JSON.stringify(SEED_AD));return SEED_AD}
+function sAD(d){try{localStorage.setItem(K.ad,JSON.stringify(d))}catch(e){}}
+function gAN(){try{const r=localStorage.getItem(K.an);if(r)return JSON.parse(r)}catch(e){}localStorage.setItem(K.an,JSON.stringify(SEED_AN));return SEED_AN}
+function sAN(d){try{localStorage.setItem(K.an,JSON.stringify(d))}catch(e){}}
+function gDash(role){try{const r=localStorage.getItem(K.dash+role);if(r)return JSON.parse(r)}catch(e){}return[...DEFAULT_DASH]}
+function sDash(role,d){try{localStorage.setItem(K.dash+role,JSON.stringify(d))}catch(e){}}
+
+// Seed log data
+(function(){let log=gL();if(log.length>5)return;const m=gM();const now=new Date();for(let i=0;i<220;i++){const mb=m[Math.floor(Math.random()*m.length)];const d=new Date(now);d.setDate(now.getDate()-Math.floor(Math.random()*365));d.setHours(5+Math.floor(Math.random()*14));const c=CLASSES[Math.floor(Math.random()*CLASSES.length)];const loc=Math.random()>.5?'Westlands':'Lavington';log.push({name:mb.name,time:d.toISOString(),registered:true,paid:mb.paid,subEnd:mb.subEnd,plan:mb.plan,gender:mb.gender,classId:c.id,className:c.name,location:loc,memberId:mb.id});}log.sort((a,b)=>new Date(b.time)-new Date(a.time));sL(log);})();
+
+// ══ STATE ══
+let role=null,adminName='',loginWho='super',pinBuf='';
+let custMode=false,df='month',adf='week',annType='general',pcatFilter='all';
+let charts={};
+// CSV import state
+let csvData=null,csvMapped=null,csvHeaders=[];
+let selectedLoc='Westlands';
+
+// ══════════════════════════════════════════
+// PUBLIC
+// ══════════════════════════════════════════
+function pSw(t){
+  document.querySelectorAll('.ptab').forEach(el=>el.classList.toggle('active',el.textContent.toLowerCase().includes(t)));
+  document.querySelectorAll('.pub-panel').forEach(el=>el.classList.remove('active'));
+  document.getElementById('ppanel-'+t).classList.add('active');
+  if(t==='schedule') renderSchedule();
+  if(t==='qr') genQR();
+}
+function setLoc(loc){selectedLoc=loc;document.getElementById('loc-w').classList.toggle('active',loc==='Westlands');document.getElementById('loc-l').classList.toggle('active',loc==='Lavington');popClasses()}
+function fillM(v){if(v) document.getElementById('ciName').value=v}
+function popSel(){
+  const s=document.getElementById('ciSel');
+  s.innerHTML='<option value="">— Choose a member —</option>';
+  gM().forEach(m=>{const o=document.createElement('option');o.value=m.name;o.textContent=m.name+' · '+m.plan;s.appendChild(o)});
+  popClasses();
+}
+function popClasses(){
+  const today=new Date().getDay();const dayMap={0:null,1:0,2:1,3:2,4:3,5:4,6:5};const idx=dayMap[today];
+  const s=document.getElementById('ciClass');
+  s.innerHTML='<option value="">— Select class —</option>';
+  const cls=idx!==null?SCHEDULE[idx].cls:CLASSES.map(c=>c.id);
+  cls.forEach(cid=>{const c=CLASSES.find(x=>x.id===cid);if(c){const o=document.createElement('option');o.value=cid;o.textContent=c.name;s.appendChild(o)}});
+}
+function doCI(){
+  const name=document.getElementById('ciName').value.trim();
+  const classId=document.getElementById('ciClass').value;
+  if(!name){alert('Please enter your full name.');return}
+  const now=new Date();
+  const ts=now.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
+  const ds=now.toLocaleDateString('en-KE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const members=gM();
+  const m=members.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  const c=CLASSES.find(x=>x.id===classId);
+  const log=gL();
+  log.unshift({name,time:now.toISOString(),registered:!!m,paid:m?.paid??null,subEnd:m?.subEnd??null,plan:m?.plan??null,gender:m?.gender??null,classId:classId||null,className:c?.name||null,location:selectedLoc,memberId:m?.id??null});
+  sL(log);
+  const res=document.getElementById('ciResult');
+  res.style.display='block';res.className='rc';
+  if(!m){
+    res.classList.add('w');
+    res.innerHTML=`<div style="font-size:24px;margin-bottom:4px">⚠️</div><div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:#8a6200;letter-spacing:1px">${name}</div><div style="font-size:12.5px;color:#6b4a00;margin-top:5px;line-height:1.7"><strong>Not in member database.</strong><br>Logged at ${ts} — ${ds} · ${selectedLoc}<br>Please register at the front desk.</div>`;
+  }else{
+    const dl=Math.ceil((new Date(m.subEnd)-new Date())/86400000);
+    const fe=new Date(m.subEnd).toLocaleDateString('en-KE',{day:'numeric',month:'long',year:'numeric'});
+    const cl=c?`<br>Class: <strong>${c.name}</strong>`:'';
+    if(!m.paid||dl<0){
+      res.classList.add('d');
+      res.innerHTML=`<div style="font-size:24px;margin-bottom:4px">🚫</div><div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:#8b2020;letter-spacing:1px">${m.name}</div><div style="font-size:12.5px;color:#6b1a1a;margin-top:5px;line-height:1.7"><strong>Subscription EXPIRED — Access denied.</strong><br>Plan: ${m.plan} | Expired: ${fe}${cl}<br>Please renew at the front desk.</div>`;
+    }else if(dl<=7){
+      res.classList.add('w');
+      res.innerHTML=`<div style="font-size:24px;margin-bottom:4px">⏳</div><div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:#8a6200;letter-spacing:1px">${m.name}</div><div style="font-size:12.5px;color:#6b4a00;margin-top:5px;line-height:1.7"><strong>Welcome!</strong> Checked in at ${ts}, ${ds} · ${selectedLoc}.<br>Plan: ${m.plan} | Expires in <strong>${dl} day${dl!==1?'s':''}</strong> on ${fe}.${cl}<br>Please renew soon.</div>`;
+    }else{
+      res.classList.add('s');
+      res.innerHTML=`<div style="font-size:24px;margin-bottom:4px">✅</div><div style="font-family:'Bebas Neue',sans-serif;font-size:21px;color:#2D4A1E;letter-spacing:1px">${m.name}</div><div style="font-size:12.5px;color:#2a4a1a;margin-top:5px;line-height:1.7"><strong>Welcome to MINT! Access granted.</strong><br>Checked in at ${ts} — ${ds} · ${selectedLoc}.<br>Plan: ${m.plan} | Valid until ${fe} (${dl} days left).${cl}</div>`;
+    }
+  }
+  document.getElementById('ciName').value='';
+  document.getElementById('ciSel').value='';
+  document.getElementById('ciClass').value='';
+}
+function renderSchedule(){
+  const typeMap={'strength':'cp-s','conditioning':'cp-c','yoga':'cp-y','sc':'cp-sc'};
+  const sg=document.getElementById('schGrid');
+  sg.innerHTML=SCHEDULE.map(s=>{
+    const pills=s.cls.map(cid=>{const c=CLASSES.find(x=>x.id===cid);if(!c)return'';return`<span class="cls-pill ${typeMap[c.type]||'cp-s'}">${c.name}</span>`;}).join('');
+    return`<div class="sch-day">${s.day}</div><div class="sch-cls">${pills}</div>`;
+  }).join('');
+  const ts=document.getElementById('timeSlots');
+  if(ts) ts.innerHTML=TIMES.map(t=>`<div style="padding:7px 13px;background:#f0f5ec;border-radius:8px;font-size:12px"><strong>${t.t}</strong> <span style="color:var(--pub-mid)">${t.loc==='All'?'All locations':t.loc+' only'}</span></div>`).join('');
+}
+function loadPubAnn(){
+  const ann=gAN().filter(a=>a.active);
+  const el=document.getElementById('pubAnn');
+  if(!ann.length){el.innerHTML='';return}
+  el.innerHTML=ann.map(a=>`<div class="ann-card"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--g5);margin-bottom:3px">${a.type}</div><div style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;margin-bottom:3px">${a.title}</div><div style="font-size:12px;opacity:.85;line-height:1.5">${a.body}</div></div>`).join('');
+}
+function genQR(){
+  const canvas=document.getElementById('qrCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,154,154);
+  try{
+    const div=document.createElement('div');
+    new QRCode(div,{text:window.location.href.split('#')[0],width:140,height:140,colorDark:'#1a2e0d',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    setTimeout(()=>{const el=div.querySelector('img')||div.querySelector('canvas');if(el)ctx.drawImage(el,7,7,140,140)},150);
+  }catch(e){}
+}
+
+// ══ NAV ══
+function goAdmin(){document.getElementById('publicScreen').style.display='none';document.getElementById('loginScreen').style.display='flex';document.body.classList.add('admin-mode')}
+function backToPublic(){document.getElementById('publicScreen').style.display='block';document.getElementById('loginScreen').style.display='none';document.getElementById('adminScreen').style.display='none';document.body.classList.remove('admin-mode');popSel();loadPubAnn()}
+
+// ══════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════
+function setWho(who){loginWho=who;['super','admin'].forEach(w=>{const el=document.getElementById('who'+w.charAt(0).toUpperCase()+w.slice(1));el.classList.toggle('active',who===w);el.classList.toggle(w,who===w)});pinBuf='';updateDots();document.getElementById('pinErr').textContent=''}
+function pk(k){
+  if(k==='clr'){pinBuf='';document.getElementById('pinErr').textContent=''}
+  else if(k==='del'){pinBuf=pinBuf.slice(0,-1)}
+  else if(pinBuf.length<4){pinBuf+=k}
+  updateDots();if(pinBuf.length===4)setTimeout(checkPin,100);
+}
+function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).classList.toggle('filled',i<pinBuf.length)}
+function checkPin(){
+  if(loginWho==='super'&&pinBuf===gSP()){role='super';adminName='Super User';launch();return}
+  else{const found=gAD().find(a=>a.pin===pinBuf);if(found){role='admin';adminName=found.name;launch();return}}
+  document.getElementById('pinErr').textContent='Incorrect PIN.';pinBuf='';updateDots();
+}
+function launch(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('adminScreen').style.display='flex';
+  document.getElementById('adminScreen').style.flexDirection='column';
+  const rb=document.getElementById('roleBadge');
+  rb.textContent=role==='super'?'⭐ Super User':'🔑 '+adminName;
+  rb.className='role-badge '+(role==='super'?'rb-super':'rb-admin');
+  if(role==='super') document.querySelectorAll('.super-only').forEach(el=>el.style.display='flex');
+  renderDashboard();aShow('dashboard');
+}
+function doLogout(){role=null;pinBuf='';updateDots();document.getElementById('adminScreen').style.display='none';document.getElementById('loginScreen').style.display='flex';destroyAllCharts()}
+
+// ══════════════════════════════════════════
+// ADMIN VIEWS
+// ══════════════════════════════════════════
+function aShow(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.slink').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.mni').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v)?.classList.add('active');
+  document.getElementById('sl-'+v)?.classList.add('active');
+  document.getElementById('mn-'+v)?.classList.add('active');
+  if(v==='memberlist') renderML();
+  if(v==='announce') renderAnnList();
+  if(v==='admins') renderAdminList();
+  if(v==='attendance'){destroyAllCharts();renderFixedView('attGrid',['daily-checkins','weekly-trend','checkin-heatmap','peak-hours','location-split','attendance-by-gender','class-by-day'])}
+  if(v==='members'){destroyAllCharts();renderFixedView('memberGrid',['total-members','active-members','gender-split','plan-breakdown','top-attendees-10','expiring-soon','location-membership','new-members'])}
+  if(v==='classes'){destroyAllCharts();renderFixedView('classGrid',['class-popularity','class-by-gender','class-by-day','peak-hours'])}
+  if(v==='retention'){destroyAllCharts();renderFixedView('retGrid',['retention-rate','churn-risk','expiring-soon','active-members'])}
+  if(v==='revenue'){destroyAllCharts();renderFixedView('revGrid',['monthly-revenue','revenue-by-plan','revenue-trend','plan-breakdown'])}
+}
+
+// ══════════════════════════════════════════
+// CSV IMPORT SYSTEM
+// ══════════════════════════════════════════
+const CSV_FIELDS=[
+  {key:'name',label:'Full Name',alt:['name','full name','member name','fullname']},
+  {key:'firstName',label:'First Name',alt:['first name','firstname','first']},
+  {key:'lastName',label:'Last Name',alt:['last name','lastname','last','surname']},
+  {key:'gender',label:'Gender',alt:['gender','sex']},
+  {key:'phone',label:'Phone',alt:['phone','mobile','telephone','tel','contact']},
+  {key:'location',label:'Location/Branch',alt:['location','branch','gym','site']},
+  {key:'plan',label:'Subscription Plan',alt:['plan','subscription','package','membership']},
+  {key:'subEnd',label:'Subscription End Date',alt:['end date','expiry','expires','subscription end','sub end','end']},
+  {key:'paid',label:'Payment Status',alt:['paid','payment','status','payment status']},
+];
+
+function downloadTemplate(){
+  const headers='Full Name,Gender,Phone,Location,Plan,Subscription End Date,Payment Status\n';
+  const rows=['James Kamau,M,+254700001111,Westlands,Monthly,2025-06-30,Yes','Faith Wanjiru,F,+254700002222,Lavington,Quarterly,2025-08-31,Yes'].join('\n');
+  const blob=new Blob([headers+rows],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='MINT_Members_Template.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+function dragOver(e){e.preventDefault();document.getElementById('csvDrop').classList.add('drag')}
+function dragLeave(e){document.getElementById('csvDrop').classList.remove('drag')}
+function dropFile(e){e.preventDefault();dragLeave(e);const f=e.dataTransfer.files[0];if(f)parseCSV(f)}
+function handleFile(e){const f=e.target.files[0];if(f)parseCSV(f)}
+function parseCSV(file){
+  Papa.parse(file,{header:true,skipEmptyLines:true,complete(results){
+    csvHeaders=results.meta.fields||[];
+    csvData=results.data;
+    buildMapGrid();
+    showPreview(results.data.slice(0,5),csvHeaders);
+    document.getElementById('csvFileInfo').textContent=file.name;
+    document.getElementById('csvRowCount').textContent=results.data.length+' rows';
+    importStep(2);
+  }});
+}
+function buildMapGrid(){
+  const grid=document.getElementById('mapGrid');
+  grid.innerHTML=CSV_FIELDS.map(f=>{
+    const autoMatch=csvHeaders.find(h=>f.alt.some(a=>h.toLowerCase().trim()===a));
+    return`<div><label class="albl">${f.label}</label><select class="asel" id="map-${f.key}" style="margin:0"><option value="">— Skip —</option>${csvHeaders.map(h=>`<option value="${h}" ${h===autoMatch?'selected':''}>${h}</option>`).join('')}</select></div>`;
+  }).join('');
+}
+function showPreview(rows,headers){
+  const t=document.getElementById('csvPreviewTable');
+  t.innerHTML=`<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${headers.map(h=>`<td>${r[h]||''}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+function importStep(n){
+  [1,2,3,4].forEach(i=>{
+    document.getElementById('importStep'+i).style.display=i===n?'block':'none';
+    const s=document.getElementById('is'+i);
+    s.style.background=i===n?'var(--card2)':'transparent';
+    s.style.color=i===n?'var(--g5)':i<n?'var(--text2)':'var(--text3)';
+  });
+  if(n===3) buildImportPreview();
+}
+function buildImportPreview(){
+  const members=gM();
+  const mapped=csvData.map(row=>{
+    const get=key=>{const col=document.getElementById('map-'+key)?.value;return col?row[col]?.trim()||'':''};
+    let name=get('name');
+    if(!name){const f=get('firstName');const l=get('lastName');name=(f+' '+l).trim()}
+    const gRaw=get('gender').toLowerCase();
+    const gender=gRaw.startsWith('f')?'F':gRaw.startsWith('m')?'M':'O';
+    const pRaw=get('plan').toLowerCase();
+    const plan=pRaw.includes('ann')?'Annual':pRaw.includes('quar')?'Quarterly':'Monthly';
+    const paidRaw=get('paid').toLowerCase();
+    const paid=paidRaw==='yes'||paidRaw==='true'||paidRaw==='1'||paidRaw==='paid';
+    const locRaw=get('location').toLowerCase();
+    const location=locRaw.includes('lav')?'Lavington':locRaw.includes('both')?'Both':'Westlands';
+    const subEnd=get('subEnd')||dfn(30);
+    const phone=get('phone');
+    const existing=members.find(m=>m.name.toLowerCase()===name.toLowerCase());
+    return{name,gender,phone,location,plan,subEnd,paid,_exists:!!existing,_id:existing?.id};
+  }).filter(r=>r.name);
+  csvMapped=mapped;
+  const dupes=mapped.filter(r=>r._exists).length;
+  const news=mapped.filter(r=>!r._exists).length;
+  document.getElementById('importStats').innerHTML=`
+    <div class="mini-s"><div class="mini-v" style="color:var(--g5)">${mapped.length}</div><div class="mini-l">Total Rows</div></div>
+    <div class="mini-s"><div class="mini-v" style="color:var(--g5)">${news}</div><div class="mini-l">New Members</div></div>
+    <div class="mini-s"><div class="mini-v" style="color:var(--gold)">${dupes}</div><div class="mini-l">Existing (dupes)</div></div>
+    <div class="mini-s"><div class="mini-v" style="color:var(--text3)">${mapped.filter(r=>!r.name).length}</div><div class="mini-l">Skipped (no name)</div></div>`;
+  const t=document.getElementById('importPreviewTable');
+  t.innerHTML=`<thead><tr><th>Name</th><th>Gender</th><th>Plan</th><th>Location</th><th>Sub End</th><th>Paid</th><th>Status</th></tr></thead><tbody>${mapped.slice(0,20).map(r=>`<tr><td style="font-weight:600">${r.name}</td><td>${r.gender}</td><td>${r.plan}</td><td>${r.location}</td><td>${r.subEnd}</td><td>${r.paid?'✓':'✗'}</td><td><span class="badge ${r._exists?'bwarn':'bok'}">${r._exists?'Exists':'New'}</span></td></tr>`).join('')}${mapped.length>20?`<tr><td colspan="7" style="text-align:center;color:var(--text3);font-size:11px">... and ${mapped.length-20} more rows</td></tr>`:''}</tbody>`;
+}
+function runImport(){
+  const mode=document.getElementById('dupMode').value;
+  let members=gM();
+  let added=0,updated=0,skipped=0;
+  csvMapped.forEach(r=>{
+    if(!r.name)return;
+    if(r._exists){
+      if(mode==='skip'){skipped++;return}
+      if(mode==='update'){const idx=members.findIndex(m=>m.id===r._id);if(idx>=0){members[idx]={...members[idx],...r,id:r._id};updated++;}}
+      if(mode==='add'){members.push({id:'m'+Date.now()+Math.random(),name:r.name,gender:r.gender,phone:r.phone,location:r.location,plan:r.plan,subEnd:r.subEnd,paid:r.paid});added++;}
+    }else{members.push({id:'m'+Date.now()+Math.random(),name:r.name,gender:r.gender,phone:r.phone,location:r.location,plan:r.plan,subEnd:r.subEnd,paid:r.paid});added++;}
+  });
+  sM(members);
+  popSel();
+  // Auto-refresh all dashboards
+  if(document.getElementById('dashGrid')) renderDashboard();
+  document.getElementById('importDoneMsg').textContent=`${added} members added · ${updated} updated · ${skipped} skipped`;
+  importStep(4);
+}
+function resetImport(){csvData=null;csvMapped=null;csvHeaders=[];document.getElementById('csvFile').value='';importStep(1)}
+
+// ══════════════════════════════════════════
+// WIDGET ENGINE
+// ══════════════════════════════════════════
+const WCATALOG=[
+  {id:'checkins-today',cat:'kpi',name:'Check-ins Today',desc:'Real-time today\'s count',icon:'📅'},
+  {id:'active-members',cat:'kpi',name:'Active Members',desc:'Valid paid subscriptions',icon:'✅'},
+  {id:'expired-count',cat:'kpi',name:'Expired Subs',desc:'Lapsed subscriptions',icon:'⚠️'},
+  {id:'total-members',cat:'kpi',name:'Total Members',desc:'All registered members',icon:'👥'},
+  {id:'monthly-revenue',cat:'kpi',name:'Monthly Revenue',desc:'Est. revenue from active subs',icon:'💰'},
+  {id:'avg-weekly',cat:'kpi',name:'Avg Weekly Check-ins',desc:'Average per week last month',icon:'📊'},
+  {id:'daily-checkins',cat:'attendance',name:'Daily Check-ins',desc:'This week by gender',icon:'📅',wide:true},
+  {id:'weekly-trend',cat:'attendance',name:'Monthly Trend',desc:'6-month attendance line chart',icon:'📈',wide:true},
+  {id:'checkin-heatmap',cat:'attendance',name:'Attendance Heatmap',desc:'8-week activity grid',icon:'🟩',wide:true},
+  {id:'peak-hours',cat:'attendance',name:'Peak Hours',desc:'Most popular check-in times',icon:'⏰'},
+  {id:'location-split',cat:'attendance',name:'Location Split',desc:'Westlands vs Lavington',icon:'📍'},
+  {id:'attendance-by-gender',cat:'attendance',name:'Attendance by Gender',desc:'Stacked gender bar chart',icon:'♀♂',wide:true},
+  {id:'gender-split',cat:'members',name:'Gender Split',desc:'Membership gender breakdown',icon:'👥'},
+  {id:'top-attendees',cat:'members',name:'Top 5 Attendees',desc:'Leaderboard all time',icon:'🏆'},
+  {id:'top-attendees-10',cat:'members',name:'Top 10 Attendees',desc:'Full attendance leaderboard',icon:'🥇',wide:true},
+  {id:'new-members',cat:'members',name:'New Members',desc:'Joined in last 30 days',icon:'🆕'},
+  {id:'plan-breakdown',cat:'members',name:'Plan Breakdown',desc:'Monthly/Quarterly/Annual split',icon:'📋'},
+  {id:'expiring-soon',cat:'members',name:'Expiring Soon',desc:'Subs expiring within 7 days',icon:'⏳'},
+  {id:'location-membership',cat:'members',name:'Members by Location',desc:'Branch membership counts',icon:'🗺️'},
+  {id:'class-popularity',cat:'classes',name:'Class Popularity',desc:'Top classes by check-ins',icon:'🏋️'},
+  {id:'class-by-gender',cat:'classes',name:'Class × Gender',desc:'Gender breakdown per class',icon:'📊',wide:true},
+  {id:'class-by-day',cat:'classes',name:'Classes by Day',desc:'Best attended days per class',icon:'📅',wide:true},
+  {id:'retention-rate',cat:'retention',name:'Retention Rate',desc:'Active subscription rate',icon:'🔄'},
+  {id:'churn-risk',cat:'retention',name:'At-Risk Members',desc:'Low-visit members likely to churn',icon:'🚨',wide:true},
+  {id:'monthly-revenue',cat:'revenue',name:'Monthly Revenue',desc:'KSH from active subs',icon:'💰'},
+  {id:'revenue-by-plan',cat:'revenue',name:'Revenue by Plan',desc:'KSH breakdown by tier',icon:'💳'},
+  {id:'revenue-trend',cat:'revenue',name:'Revenue Trend',desc:'Monthly revenue over time',icon:'📈',wide:true},
+];
+const WCATS=['all','kpi','attendance','members','classes','retention','revenue'];
+const WCAT_LABELS={all:'All',kpi:'KPIs',attendance:'Attendance',members:'Members',classes:'Classes',retention:'Retention',revenue:'Revenue'};
+
+function destroyChart(id){if(charts[id]){try{charts[id].destroy()}catch(e){}delete charts[id]}}
+function destroyAllCharts(){Object.keys(charts).forEach(destroyChart)}
+
+function fLog(period){
+  const log=gL(),now=new Date();
+  const daysMap={week:7,month:30,quarter:90,year:365};
+  if(period==='all') return log;
+  const s=new Date(now);s.setDate(now.getDate()-(daysMap[period]||30));
+  return log.filter(e=>new Date(e.time)>=s);
+}
+
+function wRender(wid){
+  const log=fLog(df),members=gM();
+  const today=new Date().toISOString().split('T')[0];
+  const mId='ch-'+wid+'-'+Date.now();
+
+  switch(wid){
+    case 'checkins-today':return`<div class="bigval green">${gL().filter(e=>e.time.startsWith(today)).length}</div><div class="stat-sub">Check-ins recorded today</div>`;
+    case 'active-members':return`<div class="bigval green">${members.filter(m=>m.paid&&new Date(m.subEnd)>=new Date()).length}</div><div class="stat-sub">of ${members.length} total members</div>`;
+    case 'expired-count':return`<div class="bigval red">${members.filter(m=>!m.paid||new Date(m.subEnd)<new Date()).length}</div><div class="stat-sub">subscriptions lapsed</div>`;
+    case 'total-members':return`<div class="bigval">${members.length}</div><div class="stat-sub">registered members</div>`;
+    case 'monthly-revenue':{const rev=members.filter(m=>m.paid&&new Date(m.subEnd)>=new Date()).reduce((a,m)=>a+({Monthly:8500,Quarterly:8000,Annual:7500}[m.plan]||0),0);return`<div class="bigval gold">${rev.toLocaleString()}</div><div class="stat-sub" style="color:var(--gold)">KSH estimated monthly</div>`;}
+    case 'avg-weekly':return`<div class="bigval">${Math.round(fLog('month').length/4)}</div><div class="stat-sub">avg check-ins per week</div>`;
+    case 'daily-checkins':{
+      const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+      const now=new Date();const ws=new Date(now);ws.setDate(now.getDate()-now.getDay()+1);ws.setHours(0,0,0,0);
+      const mC=Array(7).fill(0),fC=Array(7).fill(0);
+      gL().forEach(e=>{const d=new Date(e.time);if(d>=ws){const i=(d.getDay()+6)%7;if(e.gender==='M')mC[i]++;if(e.gender==='F')fC[i]++;}});
+      const cid='ch-dc-'+Date.now();
+      setTimeout(()=>mkChart(cid,'bar',{labels:days,datasets:[{label:'♂',data:mC,backgroundColor:'#2D4A1E',borderRadius:3},{label:'♀',data:fC,backgroundColor:'#8fc96a',borderRadius:3}]},{scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#9ab88a'}},y:{stacked:true,beginAtZero:true,grid:{color:'rgba(143,201,106,.08)'},ticks:{color:'#9ab88a',stepSize:1}}},plugins:{legend:{position:'top',labels:{color:'#9ab88a',boxWidth:10,font:{size:10}}}}}),60);
+      return`<div class="ch-box h200"><canvas id="${cid}"></canvas></div>`;
+    }
+    case 'weekly-trend':{
+      const months={};gL().forEach(e=>{const k=e.time.slice(0,7);months[k]=(months[k]||0)+1});
+      const sorted=Object.entries(months).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
+      const labels=sorted.map(([k])=>{const[y,m]=k.split('-');return new Date(y,m-1).toLocaleDateString('en-KE',{month:'short',year:'2-digit'})});
+      const cid='ch-wt-'+Date.now();
+      setTimeout(()=>mkChart(cid,'line',{labels,datasets:[{label:'Check-ins',data:sorted.map(([,v])=>v),borderColor:'#8fc96a',backgroundColor:'rgba(143,201,106,.1)',tension:.4,fill:true,pointBackgroundColor:'#8fc96a',pointRadius:4}]},{scales:{x:{grid:{display:false},ticks:{color:'#9ab88a'}},y:{beginAtZero:true,grid:{color:'rgba(143,201,106,.08)'},ticks:{color:'#9ab88a'}}},plugins:{legend:{display:false}}}),60);
+      return`<div class="ch-box h240"><canvas id="${cid}"></canvas></div>`;
+    }
+    case 'checkin-heatmap':{
+      const now=new Date();const cells=Array(56).fill(0);
+      gL().forEach(e=>{const diff=Math.floor((now-new Date(e.time))/86400000);if(diff<56)cells[55-diff]++});
+      const max=Math.max(...cells,1);
+      const dl=['M','T','W','T','F','S','S'];
+      return`<div class="hmap" style="grid-template-columns:repeat(8,1fr);gap:3px;margin-bottom:3px"><div></div>${dl.map(d=>`<div style="font-size:9px;color:var(--text3);text-align:center">${d}</div>`).join('')}</div><div class="hmap">${cells.map((v,i)=>{const op=v?0.15+0.85*(v/max):0;const bg=v?`rgba(143,201,106,${op})`:'var(--surface)';const d=new Date(now);d.setDate(now.getDate()-(55-i));return`<div class="hm-cell" style="background:${bg}" data-t="${d.toLocaleDateString('en-KE',{weekday:'short',day:'numeric',month:'short'})}: ${v}"></div>`}).join('')}</div><div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--text3);margin-top:5px"><span>8 weeks ago</span><span>Today</span></div>`;
+    }
+    case 'peak-hours':{
+      const hrs=Array(24).fill(0);log.forEach(e=>{hrs[new Date(e.time).getHours()]++});
+      const slots=[[5,9],[9,12],[12,15],[15,19],[19,23]];
+      const labels=['5–9 AM','9–12 PM','12–3 PM','3–7 PM','7–11 PM'];
+      const data=slots.map(([s,e])=>hrs.slice(s,e).reduce((a,b)=>a+b,0));
+      const max=Math.max(...data,1);
+      return data.map((v,i)=>`<div class="pbar-row"><div class="pbar-hdr"><span>${labels[i]}</span><span>${v}</span></div><div class="pbar"><div class="pbar-fill" style="width:${v/max*100}%;background:var(--g5)"></div></div></div>`).join('');
+    }
+    case 'location-split':{
+      const w=log.filter(e=>e.location==='Westlands').length,l=log.filter(e=>e.location==='Lavington').length,tot=w+l||1;
+      return`<div class="pbar-row"><div class="pbar-hdr"><span>📍 Westlands</span><span>${w} (${Math.round(w/tot*100)}%)</span></div><div class="pbar"><div class="pbar-fill" style="width:${w/tot*100}%;background:var(--g2)"></div></div></div><div class="pbar-row"><div class="pbar-hdr"><span>📍 Lavington</span><span>${l} (${Math.round(l/tot*100)}%)</span></div><div class="pbar"><div class="pbar-fill" style="width:${l/tot*100}%;background:var(--gold)"></div></div></div>`;
+    }
+    case 'attendance-by-gender':{
+      const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+      const now=new Date();const ws=new Date(now);ws.setDate(now.getDate()-now.getDay()+1);ws.setHours(0,0,0,0);
+      const mC=Array(7).fill(0),fC=Array(7).fill(0);
+      gL().forEach(e=>{const d=new Date(e.time);if(d>=ws){const i=(d.getDay()+6)%7;if(e.gender==='M')mC[i]++;if(e.gender==='F')fC[i]++;}});
+      const cid='ch-ag-'+Date.now();
+      setTimeout(()=>mkChart(cid,'bar',{labels:days,datasets:[{label:'♂ Male',data:mC,backgroundColor:'#2D4A1E',borderRadius:3},{label:'♀ Female',data:fC,backgroundColor:'#8fc96a',borderRadius:3}]},{scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#9ab88a'}},y:{stacked:true,beginAtZero:true,grid:{color:'rgba(143,201,106,.08)'},ticks:{color:'#9ab88a'}}}}),60);
+      return`<div class="ch-box h200"><canvas id="${cid}"></canvas></div>`;
+    }
+    case 'gender-split':{
+      const m=members.filter(x=>x.gender==='M').length,f=members.filter(x=>x.gender==='F').length,o=members.filter(x=>!['M','F'].includes(x.gender)).length;
+      const cid='ch-gs-'+Date.now();
+      setTimeout(()=>mkChart(cid,'doughnut',{labels:['Male','Female','Other'],datasets:[{data:[m,f,o],backgroundColor:['#2D4A1E','#8fc96a','#C9A227'],borderWidth:0}]},{cutout:'65%',plugins:{legend:{position:'right',labels:{color:'#9ab88a',boxWidth:10,font:{size:10}}}}}),60);
+      return`<div class="ch-box h160"><canvas id="${cid}"></canvas></div><div style="font-size:10.5px;color:var(--text3);margin-top:6px">♂ ${m} Male · ♀ ${f} Female · ${o} Other</div>`;
+    }
+    case 'top-attendees':
+    case 'top-attendees-10':{
+      const limit=wid==='top-attendees-10'?10:5;
+      const counts={};gL().forEach(e=>{counts[e.name]=(counts[e.name]||0)+1});
+      const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,limit);
+      const rc=(i)=>i===0?'r1':i===1?'r2':i===2?'r3':'';
+      return sorted.map(([name,cnt],i)=>{const m=members.find(x=>x.name===name);const ini=name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();return`<div class="ldr-row"><div class="ldr-rank ${rc(i)}">${i+1}</div><div class="ldr-av ${m?.gender==='F'?'f':''}">${ini}</div><div class="ldr-info"><div class="ldr-name">${name}</div><div class="ldr-sub">${m?.plan||'—'} · ${m?.location||'—'}</div></div><div class="ldr-count">${cnt}</div></div>`;}).join('')||'<div class="empty">No data yet.</div>';
+    }
+    case 'new-members':return`<div class="bigval green">${members.filter(m=>parseInt(m.id.replace('m',''))>8||m.id.startsWith('m'+new Date().getFullYear())).length}</div><div class="stat-sub">recently added members</div>`;
+    case 'plan-breakdown':{const plans={Monthly:0,Quarterly:0,Annual:0};members.forEach(m=>{if(plans[m.plan]!==undefined)plans[m.plan]++});const tot=members.length||1;const colors={Monthly:'var(--g5)',Quarterly:'var(--gold)',Annual:'var(--dok)'};return Object.entries(plans).map(([p,c])=>`<div class="pbar-row"><div class="pbar-hdr"><span>${p}</span><span>${c} (${Math.round(c/tot*100)}%)</span></div><div class="pbar"><div class="pbar-fill" style="width:${c/tot*100}%;background:${colors[p]}"></div></div></div>`).join('');}
+    case 'expiring-soon':{
+      const soon=members.filter(m=>{const dl=Math.ceil((new Date(m.subEnd)-new Date())/86400000);return dl>=0&&dl<=7&&m.paid});
+      if(!soon.length) return'<div class="empty" style="padding:14px">✅ No expiring this week</div>';
+      return soon.map(m=>{const dl=Math.ceil((new Date(m.subEnd)-new Date())/86400000);const ini=m.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();return`<div class="ldr-row"><div class="ldr-av ${m.gender==='F'?'f':''}">${ini}</div><div class="ldr-info"><div class="ldr-name">${m.name}</div><div class="ldr-sub">${m.plan} · ${dl}d left</div></div><span class="badge bwarn">${dl}d</span></div>`;}).join('');
+    }
+    case 'location-membership':{const w=members.filter(m=>['Westlands','Both'].includes(m.location)).length,l=members.filter(m=>['Lavington','Both'].includes(m.location)).length;return`<div class="mini-row"><div class="mini-s"><div class="mini-v" style="color:var(--g5)">${w}</div><div class="mini-l">Westlands</div></div><div class="mini-s"><div class="mini-v" style="color:var(--gold)">${l}</div><div class="mini-l">Lavington</div></div></div>`;}
+    case 'class-popularity':{const counts={};log.forEach(e=>{if(e.className)counts[e.className]=(counts[e.className]||0)+1});const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);const max=sorted[0]?.[1]||1;const colors={strength:'#2D4A1E',conditioning:'#C9A227',yoga:'#7b2fbe',sc:'#1a56db'};return sorted.map(([name,cnt])=>{const c=CLASSES.find(x=>x.name===name);return`<div class="pbar-row"><div class="pbar-hdr"><span>${name}</span><span>${cnt}</span></div><div class="pbar"><div class="pbar-fill" style="width:${cnt/max*100}%;background:${colors[c?.type]||'var(--g5)'}"></div></div></div>`;}).join('')||'<div class="empty">No class data yet.</div>';}
+    case 'class-by-gender':{const data={};log.forEach(e=>{if(e.className){if(!data[e.className])data[e.className]={M:0,F:0};if(data[e.className][e.gender]!==undefined)data[e.className][e.gender]++}});const labels=Object.keys(data);if(!labels.length)return'<div class="empty">No data yet.</div>';const cid='ch-cbg-'+Date.now();setTimeout(()=>mkChart(cid,'bar',{labels,datasets:[{label:'♂ Male',data:labels.map(l=>data[l].M),backgroundColor:'#2D4A1E',borderRadius:3},{label:'♀ Female',data:labels.map(l=>data[l].F),backgroundColor:'#8fc96a',borderRadius:3}]},{indexAxis:'y',scales:{x:{stacked:true,grid:{color:'rgba(143,201,106,.08)'},ticks:{color:'#9ab88a',stepSize:1}},y:{stacked:true,grid:{display:false},ticks:{color:'#9ab88a'}}}}),60);return`<div class="ch-box h240"><canvas id="${cid}"></canvas></div>`;}
+    case 'class-by-day':{const data={};const days=['Mon','Tue','Wed','Thu','Fri','Sat'];log.forEach(e=>{if(e.className){const d=(new Date(e.time).getDay()+6)%7;if(d<6){if(!data[e.className])data[e.className]=Array(6).fill(0);data[e.className][d]++;}}});const entries=Object.entries(data).sort((a,b)=>b[1].reduce((x,y)=>x+y,0)-a[1].reduce((x,y)=>x+y,0)).slice(0,4);if(!entries.length)return'<div class="empty">No data yet.</div>';const pal=['#2D4A1E','#8fc96a','#C9A227','#4e7a32'];const cid='ch-cbd-'+Date.now();setTimeout(()=>mkChart(cid,'bar',{labels:days,datasets:entries.map(([name,d],i)=>({label:name,data:d,backgroundColor:pal[i],borderRadius:3}))},{scales:{x:{grid:{display:false},ticks:{color:'#9ab88a'}},y:{beginAtZero:true,grid:{color:'rgba(143,201,106,.08)'},ticks:{color:'#9ab88a',stepSize:1}}},plugins:{legend:{position:'top',labels:{color:'#9ab88a',boxWidth:10,font:{size:10}}}}}),60);return`<div class="ch-box h200"><canvas id="${cid}"></canvas></div>`;}
+    case 'retention-rate':{const active=members.filter(m=>m.paid&&new Date(m.subEnd)>=new Date()).length;const rate=Math.round(active/members.length*100)||0;return`<div class="bigval green">${rate}%</div><div class="stat-sub">active subscription rate</div><div class="pbar" style="margin-top:12px"><div class="pbar-fill" style="width:${rate}%;background:var(--g5)"></div></div>`;}
+    case 'churn-risk':{const cutoff=new Date();cutoff.setDate(cutoff.getDate()-14);const atRisk=members.filter(m=>{const last=gL().filter(e=>e.name===m.name).sort((a,b)=>new Date(b.time)-new Date(a.time))[0];return m.paid&&new Date(m.subEnd)>=new Date()&&(!last||new Date(last.time)<cutoff)});if(!atRisk.length)return'<div class="empty" style="padding:14px">✅ No at-risk members</div>';return atRisk.map(m=>{const ini=m.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();const last=gL().find(e=>e.name===m.name);const ago=last?Math.floor((new Date()-new Date(last.time))/86400000)+'d ago':'Never';return`<div class="ldr-row"><div class="ldr-av ${m.gender==='F'?'f':''}">${ini}</div><div class="ldr-info"><div class="ldr-name">${m.name}</div><div class="ldr-sub">Last: ${ago} · ${m.plan}</div></div><span class="badge bexp">At Risk</span></div>`;}).join('');}
+    case 'revenue-by-plan':{const plans={Monthly:0,Quarterly:0,Annual:0};members.filter(m=>m.paid&&new Date(m.subEnd)>=new Date()).forEach(m=>{if(plans[m.plan]!==undefined)plans[m.plan]+=({Monthly:8500,Quarterly:8000,Annual:7500}[m.plan]||0)});const tot=Object.values(plans).reduce((a,b)=>a+b,0)||1;const colors={Monthly:'var(--g5)',Quarterly:'var(--gold)',Annual:'var(--dok)'};return Object.entries(plans).map(([p,v])=>`<div class="pbar-row"><div class="pbar-hdr"><span>${p}</span><span style="color:var(--gold)">KSH ${v.toLocaleString()}</span></div><div class="pbar"><div class="pbar-fill" style="width:${v/tot*100}%;background:${colors[p]}"></div></div></div>`).join('');}
+    case 'revenue-trend':{
+      const months={};gL().forEach(e=>{const k=e.time.slice(0,7);months[k]=(months[k]||0)+1});
+      const sorted=Object.entries(months).sort((a,b)=>a[0].localeCompare(b[0])).slice(-6);
+      const labels=sorted.map(([k])=>{const[y,m]=k.split('-');return new Date(y,m-1).toLocaleDateString('en-KE',{month:'short'})});
+      const cid='ch-rt-'+Date.now();
+      setTimeout(()=>mkChart(cid,'line',{labels,datasets:[{label:'Est. Revenue (KSH)',data:sorted.map(([,v])=>Math.round(v*850)),borderColor:'#C9A227',backgroundColor:'rgba(201,162,39,.1)',tension:.4,fill:true,pointBackgroundColor:'#C9A227',pointRadius:4}]},{scales:{x:{grid:{display:false},ticks:{color:'#9ab88a'}},y:{beginAtZero:true,grid:{color:'rgba(143,201,106,.08)'},ticks:{color:'#9ab88a',callback:v=>'KSH '+v.toLocaleString()}}},plugins:{legend:{display:false}}}),60);
+      return`<div class="ch-box h240"><canvas id="${cid}"></canvas></div>`;
+    }
+    default:return'<div class="empty">Widget unavailable</div>';
+  }
+}
+
+function mkChart(id,type,data,opts={}){
+  const el=document.getElementById(id);if(!el)return;
+  const defaults={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#9ab88a',font:{size:10}}}}};
+  charts[id]=new Chart(el.getContext('2d'),{type,data,options:{...defaults,...opts}});
+}
+
+function buildWidget(wid,container,removable){
+  const cat=WCATALOG.find(w=>w.id===wid);if(!cat)return;
+  const div=document.createElement('div');
+  div.className='widget'+(cat.wide?' w2':'');
+  div.dataset.wid=wid;
+  const mid='wm-'+wid+'-'+Date.now();
+  div.innerHTML=`<div class="widget-hdr"><div style="display:flex;align-items:center;gap:7px"><span style="font-size:15px">${cat.icon}</span><div class="widget-title">${cat.name.toUpperCase()}</div></div><div class="wmenu"><button class="wmb" onclick="toggleWMenu('${mid}')">⋯</button><div class="wmdrop" id="${mid}"><div class="wmitem" onclick="refreshW('${wid}','${mid}')">↺ Refresh</div>${removable?`<div class="wmitem red" onclick="removeW('${wid}')">✕ Remove</div>`:''}</div></div></div><div id="wb-${wid}">${wRender(wid)}</div>`;
+  if(custMode){const rb=document.createElement('button');rb.style.cssText='position:absolute;top:8px;right:8px;width:22px;height:22px;background:var(--dok);border:none;border-radius:50%;color:#fff;cursor:pointer;font-size:11px;z-index:5';rb.innerHTML='✕';rb.onclick=()=>removeW(wid);div.style.paddingTop='34px';div.appendChild(rb)}
+  container.appendChild(div);
+}
+function toggleWMenu(id){document.querySelectorAll('.wmdrop').forEach(el=>{if(el.id!==id)el.classList.remove('open')});document.getElementById(id)?.classList.toggle('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.wmenu'))document.querySelectorAll('.wmdrop').forEach(el=>el.classList.remove('open'))});
+function refreshW(wid,mid){document.getElementById(mid)?.classList.remove('open');const wb=document.getElementById('wb-'+wid);if(wb){Object.keys(charts).filter(k=>k.includes(wid.substring(0,6))).forEach(destroyChart);wb.innerHTML=wRender(wid)}}
+
+function renderDashboard(){
+  const grid=document.getElementById('dashGrid');if(!grid)return;
+  destroyAllCharts();grid.innerHTML='';
+  const widgets=gDash(role);
+  document.getElementById('dashEmpty').style.display=widgets.length?'none':'block';
+  grid.style.display=widgets.length?'grid':'none';
+  widgets.forEach(wid=>buildWidget(wid,grid,true));
+}
+function removeW(wid){sDash(role,gDash(role).filter(w=>w!==wid));renderDashboard();updateCatalogAdded()}
+function toggleCust(){custMode=!custMode;document.getElementById('custBar').classList.toggle('on',custMode);document.getElementById('custBtn').textContent=custMode?'✦ Done':'✦ Customise';renderDashboard()}
+
+function renderFixedView(gridId,wids){
+  const grid=document.getElementById(gridId);if(!grid)return;
+  grid.innerHTML='';wids.forEach(wid=>buildWidget(wid,grid,false));
+}
+
+function setDF(f,el){df=f;document.querySelectorAll('#view-dashboard .df-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderDashboard()}
+function setADF(f,el){adf=f;document.querySelectorAll('#attDFBar .df-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');if(document.getElementById('attGrid'))renderFixedView('attGrid',['daily-checkins','weekly-trend','checkin-heatmap','peak-hours','location-split','attendance-by-gender','class-by-day'])}
+
+// ══ PICKER ══
+function openPicker(){renderCatalog();document.getElementById('pickerOverlay').style.display='flex'}
+function closePicker(){document.getElementById('pickerOverlay').style.display='none'}
+function renderCatalog(){
+  const bar=document.getElementById('pcatBar');
+  bar.innerHTML=WCATS.map(c=>`<div class="pcat ${c===pcatFilter?'active':''}" onclick="setPCat('${c}')">${WCAT_LABELS[c]}</div>`).join('');
+  const added=new Set(gDash(role));
+  const filtered=WCATALOG.filter(w=>pcatFilter==='all'||w.cat===pcatFilter);
+  document.getElementById('catalog').innerHTML=filtered.map(w=>`<div class="cc ${added.has(w.id)?'added':''}" onclick="addW('${w.id}')"><div class="cc-icon">${w.icon}</div><div class="cc-name">${w.name}</div><div class="cc-desc">${w.desc}</div></div>`).join('');
+}
+function setPCat(c){pcatFilter=c;renderCatalog()}
+function updateCatalogAdded(){if(document.getElementById('pickerOverlay').style.display!=='none')renderCatalog()}
+function addW(wid){if(gDash(role).includes(wid))return;sDash(role,[...gDash(role),wid]);renderDashboard();updateCatalogAdded()}
+
+// ══ MEMBER LIST ══
+function renderML(){
+  const search=(document.getElementById('mSearch')?.value||'').toLowerCase();
+  const fS=document.getElementById('mFStatus')?.value||'';
+  const fG=document.getElementById('mFGender')?.value||'';
+  const fL=document.getElementById('mFLoc')?.value||'';
+  let members=gM().filter(m=>{
+    if(search&&!m.name.toLowerCase().includes(search))return false;
+    if(fG&&m.gender!==fG)return false;
+    if(fL&&!['Both',fL].includes(m.location))return false;
+    const dl=Math.ceil((new Date(m.subEnd)-new Date())/86400000);
+    if(fS==='active')return m.paid&&dl>7;
+    if(fS==='expiring')return m.paid&&dl>=0&&dl<=7;
+    if(fS==='expired')return !m.paid||dl<0;
+    return true;
+  });
+  const el=document.getElementById('mlArea');if(!el)return;
+  if(!members.length){el.innerHTML='<div class="empty">No members match.</div>';return}
+  el.innerHTML=`<div class="dtbl-wrap"><table class="dtbl"><thead><tr><th>Member</th><th>Gender</th><th>Plan</th><th>Location</th><th>Status</th><th>Expires</th><th></th></tr></thead><tbody>${members.map(m=>{
+    const dl=Math.ceil((new Date(m.subEnd)-new Date())/86400000);
+    const fe=new Date(m.subEnd).toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric'});
+    const ini=m.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    let bc,bs;if(!m.paid||dl<0){bc='bexp';bs='Expired'}else if(dl<=7){bc='bwarn';bs=dl+'d left'}else{bc='bok';bs='Active'}
+    return`<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="admin-mav ${m.gender==='F'?'f':''}" style="width:28px;height:28px;font-size:10px">${ini}</div><div><div style="font-weight:600;color:var(--text)">${m.name}</div><div style="font-size:10px;color:var(--text3)">${m.phone||''}</div></div></div></td><td style="color:var(--text2)">${m.gender}</td><td style="color:var(--text2)">${m.plan}</td><td style="color:var(--text2)">${m.location}</td><td><span class="badge ${bc}">${bs}</span></td><td style="color:var(--text3)">${fe}</td><td><button class="abtn-sm" onclick="openEdit('${m.id}')" style="padding:4px 8px">✎</button> <button class="abtn-sm red" onclick="delMember('${m.id}')" style="padding:4px 8px">✕</button></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+// ══ MEMBER CRUD ══
+function saveMember(){
+  const first=document.getElementById('mFirst').value.trim(),last=document.getElementById('mLast').value.trim(),end=document.getElementById('mEnd').value;
+  if(!first||!last||!end){alert('Fill in all fields.');return}
+  const members=gM();
+  members.push({id:'m'+Date.now(),name:first+' '+last,gender:document.getElementById('mGender').value,phone:document.getElementById('mPhone').value.trim(),location:document.getElementById('mLoc').value,plan:document.getElementById('mPlan').value,subEnd:end,paid:document.getElementById('mPaid').value==='true'});
+  sM(members);document.getElementById('addMMsg').style.display='block';
+  setTimeout(()=>{closeModal('addMemberModal');document.getElementById('addMMsg').style.display='none';renderML();renderDashboard();popSel()},1200);
+}
+function openEdit(id){
+  const m=gM().find(x=>x.id===id);if(!m)return;
+  document.getElementById('editId').value=id;
+  const[first,...rest]=m.name.split(' ');
+  document.getElementById('eFirst').value=first;
+  document.getElementById('eLast').value=rest.join(' ');
+  document.getElementById('eGender').value=m.gender||'M';
+  document.getElementById('ePhone').value=m.phone||'';
+  document.getElementById('eLoc').value=m.location||'Westlands';
+  document.getElementById('ePlan').value=m.plan;
+  document.getElementById('eEnd').value=m.subEnd;
+  document.getElementById('ePaid').value=String(m.paid);
+  document.getElementById('editMsg').style.display='none';
+  openModal('editMemberModal');
+}
+function saveEdit(){
+  const id=document.getElementById('editId').value;const members=gM();const idx=members.findIndex(m=>m.id===id);if(idx<0)return;
+  members[idx]={...members[idx],name:document.getElementById('eFirst').value.trim()+' '+document.getElementById('eLast').value.trim(),gender:document.getElementById('eGender').value,phone:document.getElementById('ePhone').value.trim(),location:document.getElementById('eLoc').value,plan:document.getElementById('ePlan').value,subEnd:document.getElementById('eEnd').value,paid:document.getElementById('ePaid').value==='true'};
+  sM(members);document.getElementById('editMsg').style.display='block';
+  setTimeout(()=>{closeModal('editMemberModal');renderML();renderDashboard();popSel()},1200);
+}
+function delMember(id){const m=gM().find(x=>x.id===id);if(!confirm(`Remove ${m?.name||'member'}?`))return;sM(gM().filter(x=>x.id!==id));renderML();renderDashboard();popSel()}
+
+// ══ ANNOUNCEMENTS ══
+function setAT(t){annType=t;document.querySelectorAll('#annTypeSel .pcat').forEach(el=>el.classList.toggle('active',el.id==='at-'+t))}
+function saveAnn(){const title=document.getElementById('annTitle').value.trim(),body=document.getElementById('annBody').value.trim();if(!title||!body){alert('Fill in all fields.');return}const ann=gAN();ann.unshift({id:'an'+Date.now(),type:annType,title,body,date:new Date().toISOString(),active:true});sAN(ann);document.getElementById('annMsg').style.display='block';setTimeout(()=>{closeModal('annModal');document.getElementById('annMsg').style.display='none';renderAnnList();loadPubAnn()},1200)}
+function renderAnnList(){
+  const ann=gAN();const el=document.getElementById('annArea');if(!el)return;
+  const tc={general:'var(--g5)',event:'var(--gold)',promo:'#a78bfa',alert:'var(--dok)'};
+  el.innerHTML=ann.length?ann.map(a=>`<div class="widget" style="margin-bottom:10px;${!a.active?'opacity:.5':''}"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div><div style="font-size:9.5px;font-weight:700;color:${tc[a.type]||'var(--g5)'};text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">${a.type}</div><div style="font-weight:700;font-size:14px;color:var(--text);margin-bottom:4px">${a.title}</div><div style="font-size:12.5px;color:var(--text2);line-height:1.5">${a.body}</div><div style="font-size:9.5px;color:var(--text3);margin-top:7px">${new Date(a.date).toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric'})}</div></div><div style="display:flex;gap:5px;flex-shrink:0"><button class="abtn-sm" onclick="toggleAnn('${a.id}')" style="font-size:11px">${a.active?'Hide':'Show'}</button><button class="abtn-sm red" onclick="deleteAnn('${a.id}')" style="font-size:11px">✕</button></div></div></div>`).join(''):'<div class="empty">No announcements yet.</div>';
+}
+function toggleAnn(id){const ann=gAN();const i=ann.findIndex(a=>a.id===id);if(i>=0)ann[i].active=!ann[i].active;sAN(ann);renderAnnList();loadPubAnn()}
+function deleteAnn(id){if(!confirm('Delete?'))return;sAN(gAN().filter(a=>a.id!==id));renderAnnList();loadPubAnn()}
+
+// ══ ADMIN USERS ══
+function saveAdmin(){const name=document.getElementById('adName').value.trim(),pin=document.getElementById('adPin').value,access=document.getElementById('adAccess').value;if(!name||!/^\d{4}$/.test(pin)){alert('Enter name and 4-digit PIN.');return}const admins=gAD();admins.push({id:'a'+Date.now(),name,pin,access,createdBy:'super'});sAD(admins);document.getElementById('addAdMsg').style.display='block';setTimeout(()=>{closeModal('addAdminModal');document.getElementById('addAdMsg').style.display='none';renderAdminList()},1200)}
+function renderAdminList(){const el=document.getElementById('adminArea');if(!el)return;let html=`<div class="widget" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:11px"><div class="admin-mav super">★</div><div style="flex:1"><div style="font-weight:700;color:var(--text)">Super User</div><div style="font-size:11px;color:var(--text3)">Full access · PIN in Settings</div></div><span class="badge bgold">SUPER</span></div></div>`;gAD().forEach(a=>{const ini=a.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();html+=`<div class="widget" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:11px"><div class="admin-mav">${ini}</div><div style="flex:1"><div style="font-weight:700;color:var(--text)">${a.name}</div><div style="font-size:11px;color:var(--text3)">Access: ${a.access==='all'?'Full Analytics':a.access}</div></div><span class="badge bok">ADMIN</span><button class="abtn-sm red" onclick="delAdmin('${a.id}')">✕</button></div></div>`;});el.innerHTML=html}
+function delAdmin(id){if(!confirm('Remove admin?'))return;sAD(gAD().filter(a=>a.id!==id));renderAdminList()}
+
+// ══ SETTINGS ══
+function changePin(){const p1=document.getElementById('newPin1').value,p2=document.getElementById('newPin2').value,msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(p1)){msg.style.color='var(--dok)';msg.textContent='Must be 4 digits.';return}if(p1!==p2){msg.style.color='var(--dok)';msg.textContent='PINs do not match.';return}if(role==='super')sSP(p1);msg.style.color='var(--g5)';msg.textContent='✓ PIN updated.';document.getElementById('newPin1').value='';document.getElementById('newPin2').value=''}
+function clearLogs(){if(!confirm('Delete ALL logs?'))return;sL([]);renderDashboard()}
+
+// ══ EXPORT ══
+function exportCSV(){const log=gL();if(!log.length){alert('No records.');return}let csv='Member,Date,Time,Status,Plan,Class,Location,Gender,Sub End\n';log.forEach(e=>{const dt=new Date(e.time);csv+=`"${e.name}","${dt.toLocaleDateString('en-KE')}","${dt.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'})}","${!e.registered?'Unregistered':(!e.paid||new Date(e.subEnd)<new Date()?'Expired':'Active')}","${e.plan||''}","${e.className||''}","${e.location||''}","${e.gender||''}","${e.subEnd||''}"\n`});const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='MINT_Data_'+new Date().toISOString().split('T')[0]+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url)}
+
+// ══ MODALS ══
+function openModal(id){
+  document.getElementById(id).style.display='flex';
+  if(id==='addMemberModal'){const d=new Date();d.setMonth(d.getMonth()+1);document.getElementById('mEnd').value=d.toISOString().split('T')[0];['mFirst','mLast','mPhone'].forEach(x=>document.getElementById(x).value='');document.getElementById('addMMsg').style.display='none'}
+  if(id==='annModal'){['annTitle','annBody'].forEach(x=>document.getElementById(x).value='');document.getElementById('annMsg').style.display='none';setAT('general')}
+  if(id==='addAdminModal'){['adName','adPin'].forEach(x=>document.getElementById(x).value='');document.getElementById('addAdMsg').style.display='none'}
+}
+function closeModal(id){document.getElementById(id).style.display='none'}
+
+// ══ INIT ══
+popSel();loadPubAnn();renderSchedule();
+</script>
+</body>
+</html>
